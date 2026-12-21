@@ -1,9 +1,9 @@
 // Tablet týmu: nastavení, rotace stanovišť, úkoly, dílky kódu, svolání a rozšifrování.
 
-import { CONFIG, isTest } from './config.js';
+import { CONFIG, isTest, testLocked, unlockTest } from './config.js';
 import { testNet, patchActive, ensureTestGame, resetTestBackend } from './testsp.js';
 import * as store from './store.js';
-import { h, mount, toast, modal, ask, confirmDialog, pinDialog, rolnicka } from './ui.js';
+import { h, mount, toast, modal, ask, confirmDialog, pinDialog, rolnicka, testGate } from './ui.js';
 import { loadContent } from './content.js';
 import { route, variantOf, splitWord, teamWord, fieldsOf, describeAnswers, keyQuestionFor, MSG, TYPE_LABEL, dilky, wordCount, afterCorrectText } from './game.js';
 import { decrypt } from './caesar.js';
@@ -51,6 +51,7 @@ function myPieces() {
 // ---------- start ----------
 async function main() {
   window.__appStarted = true;
+  if (testLocked()) { testGate(root, unlockTest); return; }
   try { C = await loadContent(); } catch (e) {
     mount(root, h('main', { class: 'login' }, h('div', { class: 'login-card' },
       h('div', { class: 'eyebrow' }, 'Chyba'), h('h1', { class: 'title' }, 'Obsah hry se nenačetl'),
@@ -150,9 +151,7 @@ function viewSetupNeeded() {
     h('p', { class: 'sub' }, 'Učitel vybere třídu a číslo týmu. Pak se tablet zamkne a hra může začít.'),
     h('hr', { class: 'rule' }),
     h('button', { class: 'btn primary wide xl', onclick: startSetup }, 'Nastavit tablet (učitel)'),
-    TEST
-      ? h('button', { class: 'btn wide', onclick: openTestPanel }, 'Testovací panel – náhled všech úkolů')
-      : h('a', { class: 'btn ghost wide', href: './?test=1' }, 'Vyzkoušet v testovacím režimu'));
+    TEST ? h('button', { class: 'btn wide', onclick: openTestPanel }, 'Testovací panel – náhled všech úkolů') : null);
 }
 
 function viewIntro() {
@@ -667,7 +666,7 @@ function openTestPanel() {
               await store.wipeAll(); resetTestBackend(); location.href = './?test=1';
             },
           }, 'Vynulovat test'),
-          h('a', { class: 'btn small ghost', href: './?test=0' }, 'Ukončit testovací režim')),
+          h('a', { class: 'btn small ghost', href: './' }, 'Ukončit testovací režim')),
         h('button', { class: 'btn ghost wide', onclick: () => close() }, 'Zavřít'));
     };
     draw();

@@ -15,16 +15,16 @@ Hra běží celá v tabletu (IndexedDB). SharePoint slouží jen jako spojka: p�
 
 ## 0. Testovací režim – vyzkoušení bez backendu
 
-Otevřete `…/projekt-rolnicka/?test=1` (na mobilu i na počítači). Nahoře je čárkovaná lišta **Testovací režim** s PINem a tlačítkem **Testovací panel**. Testovací data jsou oddělená od ostré hry a zůstávají jen v tomto prohlížeči; Microsoft ani SharePoint se nevolají.
+Otevřete `…/projekt-rolnicka/?test=1` (na mobilu i na počítači) a zadejte kód testovacího režimu (`TEST_CODE` v `js/config.js`). Kód platí 12 hodin v daném prohlížeči. Bez `?test=1` v adrese běží aplikace vždy ostře, testovací režim si nic nepamatuje. Nahoře je čárkovaná lišta **Testovací režim** s PINem a tlačítkem **Testovací panel**. Testovací data jsou oddělená od ostré hry a zůstávají jen v tomto prohlížeči; Microsoft ani SharePoint se nevolají.
 
 V testovacím panelu:
 - **Náhled úkolů** – libovolné stanoviště pro třídu 1 nebo 2 (tlačítko **Otevřít**). U úkolu jsou tlačítka **Vyplnit správně / Vyplnit špatně** a správné řešení; u moučné války se špendlík zapíchne ručně. Nic se neukládá do hry týmu.
 - **Hra tohoto tabletu** – nastavení týmu bez PINu a **Naskenovat** u každého stanoviště (zkusíte i špatné pořadí).
 - **Centrála a síť** – otevře centrálu v další kartě (`centrala.html?test=1`, PIN 2412), nebo rovnou **Svolat / Rozšifrovat** z tabletu. Zaškrtávátko **Simulovat výpadek sítě** – pilulka ukáže „Test bez sítě – čeká N“ a po vypnutí se fronta odešle.
 - Nápověda se v testu ukáže po 5 s (jde přepnout na 60 s jako ve hře).
-- **Vynulovat test** a **Ukončit testovací režim** (`?test=0`).
+- **Vynulovat test** a **Ukončit testovací režim** (otevře adresu bez `?test=1`).
 
-V testovací centrále je navíc **Příprava → Simulovat postup týmů** – připíše týmům hotová stanoviště, ať jde zkusit přehled, svolání i tabule slov bez šesti tabletů.
+V testovací centrále je navíc **Příprava → Simulovat postup týmů** – posune týmy podle uplynulého času (vyrazili, dorazili, hotovo), ať jde zkusit přehled, svolání i tabule slov bez šesti tabletů.
 
 ---
 

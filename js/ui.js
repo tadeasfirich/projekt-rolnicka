@@ -203,3 +203,23 @@ export function pinDialog(pin, { skip = false, title = 'Učitelský PIN' } = {})
     }, { onClose: () => resolve(ok) });
   });
 }
+
+// Brána testovacího režimu: pole na kód, po správném kódu se stránka načte znovu v testu.
+export function testGate(root, unlock) {
+  const inp = h('input', { type: 'password', inputmode: 'numeric', class: 'pin-input', autocomplete: 'off', 'aria-label': 'Kód testovacího režimu' });
+  const err = h('p', { class: 'form-err', hidden: true }, 'Kód nesedí.');
+  const submit = (e) => {
+    e.preventDefault();
+    if (unlock(inp.value)) location.reload();
+    else { err.hidden = false; inp.value = ''; inp.focus(); }
+  };
+  mount(root, h('main', { class: 'login' }, h('form', { class: 'login-card stack', onsubmit: submit },
+    h('div', { class: 'eyebrow' }, 'Mise ROLNIČKA'),
+    h('h1', { class: 'title' }, 'Testovací režim'),
+    h('p', { class: 'sub' }, 'Zadejte kód. Bez něj běží aplikace jen v ostrém režimu.'),
+    h('hr', { class: 'rule' }),
+    inp, err,
+    h('button', { class: 'btn primary wide xl', type: 'submit' }, 'Otevřít test'),
+    h('a', { class: 'btn ghost wide', href: location.pathname }, 'Zpět do ostré hry'))));
+  setTimeout(() => inp.focus(), 50);
+}

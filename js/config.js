@@ -49,19 +49,28 @@ export function msalConfigured() {
   return !!id && id !== 'DOPLNIT' && !new URLSearchParams(location.search).has('lokalne');
 }
 
-// Testovací režim: adresa s ?test=1 (vypnutí ?test=0). Data jen v tomto prohlížeči, místo SharePointu
-// testovací náhrada, kterou sdílí všechny karty (tablet i centrála). Ostrá data se nemíchají s testem.
+// Testovací režim: jen na adrese s ?test=1 a po zadání kódu. Data jen v tomto prohlížeči, místo
+// SharePointu testovací náhrada, kterou sdílí všechny karty (tablet i centrála). Ostrá data se nemíchají s testem.
+// Bez ?test=1 v adrese běží vždy ostrý režim. Kód platí 12 hodin v tomto prohlížeči.
+const TEST_CODE = '9258';
+const TEST_UNLOCK = 'rolnicka-test-unlock';
+const TEST_UNLOCK_MS = 12 * 3600 * 1000;
+const wantsTest = () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('test') === '1';
+function testUnlocked() {
+  try { return Date.now() - Number(localStorage.getItem(TEST_UNLOCK) || 0) < TEST_UNLOCK_MS; } catch { return false; }
+}
 let testFlag = null;
 export function isTest() {
   if (testFlag !== null) return testFlag;
-  if (typeof location === 'undefined') return (testFlag = false);
-  const p = new URLSearchParams(location.search).get('test');
-  try {
-    if (p === '1') localStorage.setItem('rolnicka-test-mode', '1');
-    if (p === '0') localStorage.removeItem('rolnicka-test-mode');
-    testFlag = localStorage.getItem('rolnicka-test-mode') === '1';
-  } catch { testFlag = p === '1'; }
-  return testFlag;
+  try { localStorage.removeItem('rolnicka-test-mode'); } catch { /* starý trvalý přepínač */ }
+  return (testFlag = wantsTest() && testUnlocked());
+}
+// Adresa chce test, ale kód ještě nebyl zadán: aplikace místo hry ukáže pole na kód.
+export const testLocked = () => wantsTest() && !testUnlocked();
+export function unlockTest(code) {
+  if (String(code).trim() !== TEST_CODE) return false;
+  try { localStorage.setItem(TEST_UNLOCK, String(Date.now())); } catch { return false; }
+  return true;
 }
 
 export function hintSeconds() {

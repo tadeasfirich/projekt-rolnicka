@@ -1,10 +1,10 @@
 // Centrála učitele: svolání, rozšifrování, přehled týmů, záchranné karty, finále na projektor, nová hra.
 
-import { CONFIG, isTest } from './config.js';
+import { CONFIG, isTest, testLocked, unlockTest } from './config.js';
 import { resetTestBackend } from './testsp.js';
 const TEST = isTest();
 import * as store from './store.js';
-import { h, mount, toast, modal, confirmDialog, pinDialog, downloadBlob } from './ui.js';
+import { h, mount, toast, modal, confirmDialog, pinDialog, downloadBlob, testGate } from './ui.js';
 import { loadContent } from './content.js';
 import { route, variantOf, splitWord, dilky, TYPE_LABEL, plural } from './game.js';
 import { initAuth, auth, login, logout, sp, stavFields } from './graph.js';
@@ -39,6 +39,7 @@ const isTeacher = () => auth.account && CONFIG.teacherEmails.map((e) => e.toLowe
 // ---------- start ----------
 async function main() {
   window.__appStarted = true;
+  if (testLocked()) { testGate(root, unlockTest); return; }
   try { C = await loadContent(); } catch (e) {
     mount(root, h('main', { class: 'login' }, h('div', { class: 'login-card' }, h('h1', { class: 'title' }, 'Obsah hry se nenačetl'), h('p', null, e.message))));
     return;
@@ -431,7 +432,7 @@ function viewPrep() {
       h('div', { class: 'btn-row' },
         h('button', { class: 'btn', disabled: !S.hra || undefined, onclick: simulateTeams }, 'Simulovat postup týmů'),
         h('button', { class: 'btn ghost', onclick: async () => { if (await confirmDialog('Vynulovat testovací centrálu?', 'Smaže testovací hry a odpovědi v tomto prohlížeči.', 'Vynulovat')) { await store.wipeAll(); resetTestBackend(); location.reload(); } } }, 'Vynulovat test'),
-        h('a', { class: 'btn ghost', href: 'centrala.html?test=0' }, 'Ukončit testovací režim'))) : null,
+        h('a', { class: 'btn ghost', href: 'centrala.html' }, 'Ukončit testovací režim'))) : null,
     TEST ? null : h('p', { class: 'small muted' }, `SharePoint: ${CONFIG.sharepoint.hostname}${CONFIG.sharepoint.sitePath}; seznamy ${CONFIG.sharepoint.lists.odpovedi} a ${CONFIG.sharepoint.lists.stav}.`));
 }
 
