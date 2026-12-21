@@ -45,7 +45,7 @@ Oprávnění: delegované **Sites.ReadWrite.All** (už má Inventura). Jen pro t
 
 ### SharePoint
 1. Web: v `js/config.js` je `sitePath: '/sites/Rolnicka'`. Založte tým/web „Rolnicka“, nebo přepište `sitePath` na existující web.
-2. **Účty tabletů musí mít na webu právo „Upravovat“** (přidejte je jako členy). Bez toho tablety nedostanou svolání.
+2. **Účet tabletů musí mít na webu právo „Upravovat“.** Doporučení: jeden herní účet (např. `rolnicka@…`, licence A1, bez vynucené změny hesla) přihlášený na všech tabletech. Žáci se nepřihlašují; SharePoint by jinak u každého záznamu uložil jméno žáka (sloupec Vytvořil). Na tablety nikdy nepřihlašujte učitelský účet z `teacherEmails` – tablet by pak nechtěl PIN. Bez práva Upravovat tablety nedostanou svolání.
 3. Seznamy: v centrále → **Příprava → Založit seznamy v SharePointu**. Nebo ručně (všechny sloupce „Jeden řádek textu“, pokud není uvedeno jinak):
 
 **Rolnicka_Odpovedi** – `Trida`, `Hra`, `Tym` (číslo), `Stanoviste`, `Varianta`, `Spravne`, `Odpovedi` (více řádků, prostý text), `Dilek`, `Napoveda`, `Pokusy` (číslo), `Cas` (datum a čas)
