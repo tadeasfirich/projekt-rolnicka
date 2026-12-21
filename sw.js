@@ -2,7 +2,10 @@
 // Všechny vlastní soubory (i data/*.json) se berou nejdřív ze sítě, ať změna na poslední chvíli hned platí;
 // mezipaměť je jen záloha při výpadku. Při nové verzi zvyš VERSION.
 
-const VERSION = 'rolnicka-v8';
+const VERSION = 'rolnicka-v9';
+// GitHub Pages drží soubory 10 minut v mezipaměti (i na své síti). Dotaz ?v=<verze> ji obejde,
+// takže se po nasazení nikdy nesmíchá nový app.js se starým ui.js.
+const fresh = (u) => { const x = new URL(u, self.location.href); if (!/\.(png|jpe?g|svg)$/.test(x.pathname)) x.searchParams.set('v', VERSION); return x.href; };
 const FILES = [
   './', 'index.html', 'centrala.html', 'qr.html', 'plakaty.html', 'manifest.webmanifest', 'css/styles.css',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
@@ -14,7 +17,7 @@ const FILES = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION)
-    .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))
+    .then((c) => Promise.all(FILES.map((f) => fetch(fresh(f), { cache: 'no-cache' }).then((r) => { if (r.ok) return c.put(f, r); return null; }))))
     .then(() => self.skipWaiting()));
 });
 
@@ -32,7 +35,7 @@ self.addEventListener('fetch', (e) => {
   if (/microsoftonline|graph\.microsoft|sharepoint\.com|msauth|live\.com|svc\.ms/.test(url.hostname)) return;
 
   if (url.origin === location.origin) {
-    e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => {
+    e.respondWith(fetch(fresh(req.url), { cache: 'no-cache' }).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
