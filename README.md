@@ -45,7 +45,7 @@ Oprávnění: delegované **Sites.ReadWrite.All** (už má Inventura). Jen pro t
 
 ### SharePoint
 1. Web: v `js/config.js` je `sitePath: '/sites/Rolnicka'`. Založte tým/web „Rolnicka“, nebo přepište `sitePath` na existující web.
-2. **Účet tabletů musí mít na webu právo „Upravovat“.** Doporučení: jeden herní účet (např. `rolnicka@…`, licence A1, bez vynucené změny hesla) přihlášený na všech tabletech. Žáci se nepřihlašují; SharePoint by jinak u každého záznamu uložil jméno žáka (sloupec Vytvořil). Na tablety nikdy nepřihlašujte učitelský účet z `teacherEmails` – tablet by pak nechtěl PIN. Bez práva Upravovat tablety nedostanou svolání.
+2. **Účty tabletů musí mít na webu právo „Upravovat“.** Na každém tabletu jiný školní účet bez správcovských práv (licence se SharePointem, bez vynucené změny hesla). Žáci se nepřihlašují; SharePoint u každého záznamu ukládá, kdo ho vytvořil, takže žákovský účet by tam zapsal jméno žáka. Učitelský účet z `teacherEmails` na tablet nepřihlašujte – tablet by pak nechtěl PIN. Sledování týmů nezávisí na účtech, ale na čísle týmu nastaveném v tabletu.
 3. Seznamy: v centrále → **Příprava → Založit seznamy v SharePointu**. Nebo ručně (všechny sloupce „Jeden řádek textu“, pokud není uvedeno jinak):
 
 **Rolnicka_Odpovedi** – `Trida`, `Hra`, `Tym` (číslo), `Stanoviste`, `Varianta`, `Spravne`, `Odpovedi` (více řádků, prostý text), `Dilek`, `Napoveda`, `Pokusy` (číslo), `Cas` (datum a čas)
@@ -84,11 +84,13 @@ Názvy sloupců pište přesně takto (bez diakritiky), SharePoint z nich dělá
 | Co | Kde | Jak |
 | --- | --- | --- |
 | Svolat všechny | centrála nahoře | „Svolat všechny na základnu“ → potvrdit. Tablety do pár sekund ukážou „Zpět na základnu do IT učebny“ a zamknou se. Vedle tlačítka vidíte, kolik tabletů svolání potvrdilo. „Zrušit svolání“ je vrátí do hry, rozdělaný úkol zůstane. |
-| Přehled | centrála → Přehled | Plné kolečko hotovo, čárkované právě tam / na cestě, prázdné čeká. Řádek týmu ukáže jeho volné odpovědi a správné řešení. |
+| Přehled | centrála → Přehled | Sloupec **Teď**: kde tým je („plní úkol“ na stanovišti, nebo „na cestě“ s cílem) a jak dlouho, čas běží živě. Plné kolečko hotovo a pod ním čas strávený na stanovišti, čárkované právě tam, šipka míří sem, prázdné čeká. Dole průměr na každém stanovišti. Řádek týmu otevře časy (dorazili, cesta, na stanovišti, pokusy, nápověda) a odpovědi. |
 | Zaseknutý tým | centrála → Záchranná karta | Vyberte tým a stanoviště, položte otázku, „Odpověděli správně“. Bez sítě: na tabletu Učitel – správa tabletu – Záchranná karta. |
 | Finále | centrála → Finále (na projektor) | 1 Návod s posuvnou abecedou, 2 Slova (z tabletů, nebo „Ukázat všechna slova“), 3 Klíč, 4 Věta → „Restart úspěšný“ a místo pokladu. |
 | Nouzové rozšifrování | centrála nahoře | „Rozšifrovat šifru“ → tablety ukážou rozluštěné slovo bez pořadí, projektor zamíchaná slova. Žáci seřadí tablety a napíšou větu. |
-| Export pro reflexi | centrála → Přehled | „Exportovat odpovědi (CSV)“ – otevře se v Excelu. |
+| Export pro reflexi | centrála → Přehled | „Exportovat odpovědi (CSV)“ – otevře se v Excelu, včetně sloupců Dorazili, Cesta_s a NaStanovisti_s (sekundy). |
+
+**Sledování týmů:** tablet hlásí do SharePointu, kdy tým vyrazil ze základny a kdy otevřel stanoviště (sken QR nebo kód). Jdou do seznamu odpovědí jako řádky `_start` a `_prichod`, nové sloupce nejsou potřeba. Bez sítě se zařadí do fronty s časem tabletu, takže časy sedí i po výpadku.
 
 **Průběh stanoviště:** přiběhnout, přečíst plakát, vyplnit, jít. Každé stanoviště má jednu sadu otázek pro všechny týmy, žádné volné odpovědi ani mini-akce. Po správné odpovědi tablet ukáže dílek kódu, připomene předání tabletu a pošle tým na další místo.
 

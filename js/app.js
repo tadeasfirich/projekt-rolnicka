@@ -28,7 +28,7 @@ function blank() {
   return {
     trida: null, tym: null, gameId: null, setupAt: null,
     stage: 'setup', current: null,
-    done: {}, order: [],
+    done: {}, order: [], arrived: {}, started: null,
     attempts: {}, hintAt: {}, hintUsed: {}, drafts: {}, mini: {},
     remote: null, ackRecall: '', releasedFor: '', localReveal: false, pendingNewGame: null,
   };
@@ -171,7 +171,13 @@ function viewIntro() {
         h('li', null, 'Neběhejte a neopisujte od jiných týmů. Každý tým má jiné úkoly i jiný kód.'))),
     h('div', { class: 'box fill go-first' }, h('h4', null, 'První místo'),
       h('b', { class: 'place' }, first.place), h('span', { class: 'muted' }, first.title)),
-    h('button', { class: 'btn primary wide xl', onclick: async () => { S.stage = 'go'; await save(); render(); } }, 'Začít misi'));
+    h('button', {
+      class: 'btn primary wide xl', onclick: async () => {
+        S.stage = 'go';
+        if (!S.started) { S.started = Date.now(); logEvent('_start', { dalsi: nextStation() }); }
+        await save(); render();
+      },
+    }, 'Začít misi'));
 }
 
 function viewGo() {
@@ -357,8 +363,24 @@ async function handleScan(text) {
     return;
   }
   S.stage = 'task'; S.current = st.id;
+  if (!S.arrived) S.arrived = {};
+  if (!S.arrived[id]) { S.arrived[id] = Date.now(); logEvent('_prichod', { st: id }); }
   await save();
   render();
+}
+
+// Události pro sledování týmů v centrále (vyrazili, dorazili na stanoviště).
+// Ukládají se do stejného seznamu jako odpovědi, Stanoviste začíná podtržítkem.
+function logEvent(kind, data) {
+  if (!S.gameId) return;
+  store.queueAdd({
+    list: 'odpovedi',
+    fields: {
+      Title: `${S.gameId} – tým ${S.tym} – ${kind}`,
+      Trida: String(S.trida), Hra: S.gameId, Tym: Number(S.tym), Stanoviste: kind, Varianta: variant(),
+      Spravne: '', Odpovedi: JSON.stringify(data), Dilek: '', Napoveda: 'ne', Pokusy: 0, Cas: new Date().toISOString(),
+    },
+  }).then(() => flush(() => S.gameId)).catch(() => {});
 }
 function flashMsg(node) {
   flash = node;

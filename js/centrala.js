@@ -70,7 +70,7 @@ function start() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   syncLoop();
   answersLoop();
-  setInterval(tickClock, 1000);
+  setInterval(() => { tickClock(); tickLive(); }, 1000);
   onNet(renderStatus);
 }
 
@@ -185,7 +185,7 @@ function tickClock() {
 // ---------- přehled ----------
 function byTeam() {
   const out = {};
-  for (const r of answers.filter((x) => x.Stanoviste && x.Stanoviste !== '_svolani').sort((a, b) => String(a.Cas).localeCompare(String(b.Cas)))) {
+  for (const r of answers.filter((x) => x.Stanoviste && !isEvent(x)).sort(byCas)) {
     const t = Number(r.Tym);
     (out[t] = out[t] || []);
     if (!out[t].some((x) => x.Stanoviste === r.Stanoviste)) out[t].push(r);
@@ -193,21 +193,83 @@ function byTeam() {
   return out;
 }
 
+const isEvent = (r) => String(r.Stanoviste || '').startsWith('_');
+const byCas = (a, b) => String(a.Cas).localeCompare(String(b.Cas));
+const ms = (iso) => new Date(iso).getTime();
+const json = (t) => { try { return JSON.parse(t || '{}'); } catch { return {}; } };
+// 75 s -> „1:15“, 3725 s -> „1:02:05“
+function dur(msec) {
+  if (msec == null || !Number.isFinite(msec)) return '–';
+  const t = Math.max(0, Math.round(msec / 1000));
+  const p = (n) => String(n).padStart(2, '0');
+  return t >= 3600 ? `${Math.floor(t / 3600)}:${p(Math.floor(t / 60) % 60)}:${p(t % 60)}` : `${Math.floor(t / 60)}:${p(t % 60)}`;
+}
+// Běžící čas: prvek s data-since se každou sekundu přepíše (tickLive).
+const live = (since) => h('span', { class: 'num live', 'data-since': String(since) }, dur(Date.now() - since));
+function tickLive() {
+  for (const el of document.querySelectorAll('[data-since]')) el.textContent = dur(Date.now() - Number(el.dataset.since));
+}
+
+// Časová osa týmu z událostí tabletu: vyrazili (_start), dorazili (_prichod), hotovo (řádek stanoviště).
+function timeline(team, done = byTeam()[team] || []) {
+  const rows = answers.filter((r) => Number(r.Tym) === team).sort(byCas);
+  const startRow = rows.find((r) => r.Stanoviste === '_start');
+  const start = startRow ? ms(startRow.Cas) : null;
+  const arrived = {};
+  for (const r of rows) {
+    if (r.Stanoviste !== '_prichod') continue;
+    const st = json(r.Odpovedi).st;
+    if (st && arrived[st] == null) arrived[st] = ms(r.Cas);
+  }
+  const steps = [];
+  let prev = start;
+  for (const d of done) {
+    const end = ms(d.Cas);
+    const at = arrived[d.Stanoviste] ?? null;
+    steps.push({ id: d.Stanoviste, row: d, at, end, travel: at != null && prev != null ? at - prev : null, stay: at != null ? end - at : null });
+    prev = end;
+  }
+  const doneIds = new Set(done.map((d) => d.Stanoviste));
+  const next = route(team, C.ids).find((id) => !doneIds.has(id)) || null;
+  let status;
+  if (!next) status = { kind: 'done', total: start != null && prev != null ? prev - start : null };
+  else if (arrived[next] != null) status = { kind: 'at', id: next, since: arrived[next] };
+  else if (prev != null) status = { kind: 'go', id: next, since: prev };
+  else status = { kind: 'base', id: next };
+  return { steps, status, next, start };
+}
+
+function statusCell(tl) {
+  const s = tl.status, st = s.id ? C.byId[s.id] : null;
+  if (s.kind === 'done') return [h('b', null, 'Hotovo'), ' ', h('span', { class: 'num muted' }, s.total != null ? `za ${dur(s.total)}` : '')];
+  if (s.kind === 'base') return [h('span', { class: 'muted' }, 'Na základně')];
+  if (s.kind === 'at') return [h('span', { class: 'mark wait', 'aria-hidden': 'true' }), ' ', h('b', null, st.place), h('small', null, 'plní úkol ', live(s.since))];
+  return [h('span', { class: 'go-arrow', 'aria-hidden': 'true' }), ' ', h('b', null, st.place), h('small', null, 'na cestě ', live(s.since))];
+}
+
 function viewOverview() {
   const c = cls();
   if (!S.hra) return emptyGame();
   const bt = byTeam();
   const doneTotal = Object.values(bt).reduce((s, a) => s + a.length, 0);
+  const tls = {};
   const rows = Array.from({ length: c.teams }, (_, i) => i + 1).map((team) => {
-    const r = route(team, C.ids);
     const got = bt[team] || [];
+    const tl = tls[team] = timeline(team, got);
+    const stay = Object.fromEntries(tl.steps.map((x) => [x.id, x.stay]));
     const doneIds = new Set(got.map((x) => x.Stanoviste));
-    const next = r.find((id) => !doneIds.has(id));
     return h('tr', { class: 'click', onclick: () => teamDetail(team) },
       h('td', { class: 'n' }, String(team)),
-      C.ids.map((id) => h('td', { class: 'cell', title: C.byId[id].title },
-        h('span', { class: `mark lg ${doneIds.has(id) ? 'ok' : id === next ? 'wait' : 'opt'}`, 'aria-hidden': 'true' }),
-        got.find((x) => x.Stanoviste === id && x.Spravne === 'ne') ? h('small', null, ' z') : null)),
+      h('td', { class: 'now' }, statusCell(tl)),
+      C.ids.map((id) => {
+        const here = tl.status.id === id;
+        const mark = doneIds.has(id) ? 'ok' : here && tl.status.kind === 'at' ? 'wait' : 'opt';
+        return h('td', { class: 'cell', title: C.byId[id].title },
+          h('span', { class: `mark lg ${mark}`, 'aria-hidden': 'true' }),
+          here && tl.status.kind === 'go' ? h('span', { class: 'go-arrow sm', 'aria-hidden': 'true' }) : null,
+          got.find((x) => x.Stanoviste === id && x.Spravne === 'ne') ? h('small', null, ' z') : null,
+          doneIds.has(id) ? h('small', { class: 'num t' }, dur(stay[id])) : here && tl.status.kind === 'at' ? h('small', { class: 't' }, live(tl.status.since)) : null);
+      }),
       h('td', { class: 'num' }, got.map((x) => x.Dilek || '–').join(' ') || '–'),
       h('td', { class: 'num' }, `${got.length}/${C.ids.length}`));
   });
@@ -215,28 +277,52 @@ function viewOverview() {
     h('div', null,
       h('div', { class: 'eyebrow' }, `${c.label} – hra ${S.hra}`),
       h('h1', { class: 'title' }, 'Přehled týmů'),
-      h('p', { class: 'sub' }, `Hotovo ${doneTotal} z ${c.teams * C.ids.length} stanovišť. Řádek týmu ukáže jeho volné odpovědi.`),
+      h('p', { class: 'sub' }, `Hotovo ${doneTotal} z ${c.teams * C.ids.length} stanovišť. Ťuknutím na řádek uvidíte časy a odpovědi týmu.`),
       h('hr', { class: 'rule' })),
     !auth.account ? h('div', { class: 'box dashed' }, 'Centrála není přihlášená, takže data z tabletů nevidí. Finále jde i tak – slova ukážete z cil.json.') : null,
     h('div', { class: 'kpis' },
       kpi(Object.values(bt).filter((a) => a.length >= C.ids.length).length, 'týmů má všech 6'),
       kpi(doneTotal, 'hotových stanovišť'),
-      kpi(answers.filter((x) => x.Napoveda === 'ano').length, 'nápověd'),
+      kpi(answers.filter((x) => !isEvent(x) && x.Napoveda === 'ano').length, 'nápověd'),
+      kpi(dur(avg(Object.values(tls).flatMap((t) => t.steps.map((x) => x.stay)))), 'průměrně na stanovišti'),
       kpi(answersAt ? new Date(answersAt).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '–', 'poslední data')),
     h('div', { class: 'table-wrap' }, h('table', { class: 'grid' },
-      h('thead', null, h('tr', null, h('th', null, 'Tým'), C.ids.map((id) => h('th', { title: C.byId[id].title }, C.byId[id].place)), h('th', null, 'Dílky'), h('th', null, 'Hotovo'))),
-      h('tbody', null, rows))),
+      h('thead', null, h('tr', null, h('th', null, 'Tým'), h('th', null, 'Teď'), C.ids.map((id) => h('th', { title: C.byId[id].title }, C.byId[id].place)), h('th', null, 'Dílky'), h('th', null, 'Hotovo'))),
+      h('tbody', null, rows),
+      h('tfoot', null, h('tr', null, h('td', null), h('td', { class: 'muted' }, 'Průměr na stanovišti'),
+        C.ids.map((id) => h('td', { class: 'cell num muted' }, dur(avg(Object.values(tls).flatMap((t) => t.steps.filter((x) => x.id === id).map((x) => x.stay)))))),
+        h('td', null), h('td', null))))),
     h('div', { class: 'legend' },
-      h('span', null, h('span', { class: 'mark ok' }), 'hotovo'), h('span', null, h('span', { class: 'mark wait' }), 'právě tam / na cestě'),
-      h('span', null, h('span', { class: 'mark opt' }), 'čeká'), h('span', null, 'z = záchranná karta')),
+      h('span', null, h('span', { class: 'mark ok' }), 'hotovo, pod tím čas na stanovišti'), h('span', null, h('span', { class: 'mark wait' }), 'právě tam'),
+      h('span', null, h('span', { class: 'go-arrow sm' }), 'míří sem'), h('span', null, h('span', { class: 'mark opt' }), 'čeká'), h('span', null, 'z = záchranná karta')),
     h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: exportCsv }, 'Exportovat odpovědi (CSV)')));
 }
+const avg = (list) => { const v = list.filter((x) => x != null && Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
 const kpi = (n, t) => h('div', { class: 'kpi' }, h('b', { class: 'num' }, String(n)), h('span', null, t));
 
 function teamDetail(team) {
   const got = byTeam()[team] || [];
+  const tl = timeline(team, got);
+  const r = route(team, C.ids);
+  const stepBy = Object.fromEntries(tl.steps.map((x) => [x.id, x]));
+  const clock = (t) => (t != null ? new Date(t).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) : '–');
   modal((close) => [
-    h('h2', { class: 'dlg-title' }, `Tým ${team} – odpovědi`),
+    h('h2', { class: 'dlg-title' }, `Tým ${team}`),
+    h('p', { class: 'dlg-text status-line' }, statusCell(tl), tl.start != null ? h('span', { class: 'muted' }, ` – vyrazili v ${clock(tl.start)}`) : null),
+    h('div', { class: 'table-wrap' }, h('table', { class: 'times' },
+      h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Stanoviště'), h('th', null, 'Dorazili'), h('th', null, 'Cesta'), h('th', null, 'Na stanovišti'), h('th', null, 'Pokusy'), h('th', null, 'Nápověda'))),
+      h('tbody', null, r.map((id, i) => {
+        const x = stepBy[id], st = C.byId[id], cur = tl.status.id === id;
+        return h('tr', null,
+          h('td', { class: 'n' }, String(i + 1)),
+          h('td', null, h('span', { class: `mark ${x ? 'ok' : cur && tl.status.kind === 'at' ? 'wait' : 'opt'}`, 'aria-hidden': 'true' }), ' ', h('b', null, st.place), h('small', { class: 'muted' }, ` ${st.title}`)),
+          h('td', { class: 'num' }, x ? clock(x.at) : cur && tl.status.kind === 'at' ? clock(tl.status.since) : '–'),
+          h('td', { class: 'num' }, x ? dur(x.travel) : cur && tl.status.kind === 'go' ? live(tl.status.since) : '–'),
+          h('td', { class: 'num' }, x ? dur(x.stay) : cur && tl.status.kind === 'at' ? live(tl.status.since) : '–'),
+          h('td', { class: 'num' }, x ? String(x.row.Pokusy ?? '–') : ''),
+          h('td', null, x ? (x.row.Spravne === 'ne' ? 'záchranná karta' : x.row.Napoveda || 'ne') : ''));
+      })))),
+    h('h3', { class: 'dlg-sub' }, 'Odpovědi'),
     got.length ? null : h('p', { class: 'dlg-text' }, 'Zatím žádné odeslané stanoviště.'),
     got.map((r) => {
       let list = [];
@@ -255,13 +341,17 @@ function teamDetail(team) {
 
 function exportCsv() {
   if (!answers.length) { toast('Zatím nejsou žádné odpovědi (nebo centrála není přihlášená).'); return; }
-  const head = ['Trida', 'Hra', 'Tym', 'Stanoviste', 'Varianta', 'Spravne', 'Napoveda', 'Pokusy', 'Dilek', 'Cas', 'Odpovedi'];
+  const head = ['Trida', 'Hra', 'Tym', 'Stanoviste', 'Varianta', 'Spravne', 'Napoveda', 'Pokusy', 'Dilek', 'Dorazili', 'Cas', 'Cesta_s', 'NaStanovisti_s', 'Odpovedi'];
+  const steps = {};
+  for (const [t, list] of Object.entries(byTeam())) for (const x of timeline(Number(t), list).steps) steps[`${t}|${x.id}`] = x;
+  const sec = (v) => (v != null ? Math.round(v / 1000) : '');
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lines = [head.join(';')];
-  for (const r of answers.filter((x) => x.Stanoviste !== '_svolani')) {
+  for (const r of answers.filter((x) => !isEvent(x))) {
     let odp = r.Odpovedi;
     try { const l = JSON.parse(r.Odpovedi); if (Array.isArray(l)) odp = l.map((a) => `${a.otazka}: ${a.odpoved}`).join(' | '); else odp = 'záchranná karta'; } catch { /* nic */ }
-    lines.push([r.Trida, r.Hra, r.Tym, r.Stanoviste, r.Varianta, r.Spravne, r.Napoveda, r.Pokusy, r.Dilek, r.Cas, odp].map(esc).join(';'));
+    const x = steps[`${Number(r.Tym)}|${r.Stanoviste}`];
+    lines.push([r.Trida, r.Hra, r.Tym, r.Stanoviste, r.Varianta, r.Spravne, r.Napoveda, r.Pokusy, r.Dilek, x?.at != null ? new Date(x.at).toISOString() : '', r.Cas, sec(x?.travel), sec(x?.stay), odp].map(esc).join(';'));
   }
   downloadBlob(`rolnicka-${S.hra}.csv`, new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
 }
@@ -348,20 +438,35 @@ function viewPrep() {
 async function simulateTeams() {
   const c = cls();
   const bt = byTeam();
+  const now = Date.now();
+  const rnd = (a, b) => (a + Math.random() * (b - a)) * 1000;
+  const ev = (team, kind, t, data) => sp.addAnswer({
+    Title: `${S.hra} – tým ${team} – ${kind}`, Trida: String(c.id), Hra: S.hra, Tym: team, Stanoviste: kind, Varianta: variantOf(team),
+    Spravne: '', Odpovedi: JSON.stringify(data), Dilek: '', Napoveda: 'ne', Pokusy: 0, Cas: new Date(t).toISOString(),
+  });
   for (let team = 1; team <= c.teams; team++) {
     const r = route(team, C.ids);
-    const have = (bt[team] || []).length;
-    const target = Math.min(r.length, have + 1 + Math.floor(Math.random() * 3));
+    const got = bt[team] || [];
+    const tl = timeline(team, got);
     const pieces = splitWord(c.cipherWords[team - 1] || '', C.ids.length);
-    for (let k = have; k < target; k++) {
+    let t = tl.start;
+    if (t == null) { t = now - rnd(6 * 60, 22 * 60); await ev(team, '_start', t, { dalsi: r[0] }); }
+    else if (tl.steps.length) t = tl.steps[tl.steps.length - 1].end;
+    for (let k = got.length; k < r.length; k++) {
+      let at = tl.status.kind === 'at' && tl.status.id === r[k] ? tl.status.since : t + rnd(40, 150);
+      if (at > now) break;
+      if (!(tl.status.kind === 'at' && tl.status.id === r[k])) await ev(team, '_prichod', at, { st: r[k] });
+      const end = at + rnd(90, 330);
+      if (end > now) break;
       await sp.addAnswer({
         Title: `${S.hra} – tým ${team} – ${r[k]}`, Trida: String(c.id), Hra: S.hra, Tym: team, Stanoviste: r[k], Varianta: variantOf(team),
         Spravne: 'ano', Odpovedi: JSON.stringify([{ otazka: 'Testovací otázka', odpoved: `Simulovaná odpověď týmu ${team}`, volna: true }]),
-        Dilek: pieces[k] || '', Napoveda: Math.random() < 0.3 ? 'ano' : 'ne', Pokusy: 1, Cas: new Date(Date.now() + team * 10 + k).toISOString(),
+        Dilek: pieces[k] || '', Napoveda: Math.random() < 0.3 ? 'ano' : 'ne', Pokusy: 1 + Math.floor(Math.random() * 2), Cas: new Date(end).toISOString(),
       });
+      t = end; tl.status = {};
     }
   }
-  toast('Týmy se posunuly. Přehled se obnoví do pár sekund.');
+  toast('Týmy se posunuly podle času. Přehled se obnoví do pár sekund.');
   S.tab = 'prehled'; save();
 }
 

@@ -515,6 +515,18 @@ table.grid td.cell { text-align: center; white-space: nowrap; }
 table.grid th { white-space: nowrap; }
 table.grid td.n { font-family: var(--mono); font-weight: 700; color: var(--kobalt); font-size: 20px; }
 tr.click { cursor: pointer; } tr.click:hover { background: var(--fill); }
+.go-arrow { display: inline-block; flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--kobalt); position: relative; vertical-align: -2px; }
+.go-arrow::after { content: ""; position: absolute; left: 3px; top: 5px; width: 5px; height: 5px; border-right: 2px solid #fff; border-top: 2px solid #fff; transform: rotate(45deg); }
+.go-arrow.sm { width: 12px; height: 12px; margin-left: 4px; vertical-align: 1px; }
+.go-arrow.sm::after { left: 2px; top: 3.5px; width: 4px; height: 4px; border-width: 1.5px; }
+table.grid td.now { min-width: 150px; white-space: nowrap; }
+table.grid td.now small { display: block; color: var(--muted); font-size: 13px; }
+table.grid td.cell small.t { display: block; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+table.grid tfoot td { border-top: 1.5px solid var(--ink); border-bottom: 0; font-size: 13px; }
+.status-line small { margin-left: 8px; color: var(--muted); }
+.dlg-sub { font-size: 17px; margin: 18px 0 4px; border-bottom: 2px solid var(--ink); padding-bottom: 4px; }
+table.times td { white-space: nowrap; } table.times td small { white-space: normal; }
+table.times td.n { font-family: var(--mono); font-weight: 700; color: var(--kobalt); }
 .answer-block { border-top: 2px solid var(--ink); padding: 12px 0; display: grid; gap: 6px; }
 .qa p { margin: 0; } .qa.free p { font-weight: 700; }
 .field { display: grid; gap: 6px; }
