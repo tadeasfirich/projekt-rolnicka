@@ -39,6 +39,7 @@ const isTeacher = () => auth.account && CONFIG.teacherEmails.map((e) => e.toLowe
 // ---------- start ----------
 async function main() {
   window.__appStarted = true;
+  try { sessionStorage.removeItem('rolnicka-healed'); } catch { /* nic */ }
   if (testLocked()) { testGate(root, unlockTest); return; }
   try { C = await loadContent(); } catch (e) {
     mount(root, h('main', { class: 'login' }, h('div', { class: 'login-card' }, h('h1', { class: 'title' }, 'Obsah hry se nenačetl'), h('p', null, e.message))));

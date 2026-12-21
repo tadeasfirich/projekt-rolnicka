@@ -29,10 +29,24 @@
         el.innerHTML = '<main class="login"><div class="login-card"><div class="eyebrow">Chyba při spuštění</div>' +
           '<h1 class="title">Aplikace se nespustila</h1><p></p>' +
           '<p class="muted small">Nejčastěji jde o překlep v js/config.js. Obnovte stránku, nebo zkontrolujte soubor.</p>' +
-          '<button class="btn" onclick="location.reload()">Obnovit stránku</button></div></main>';
+          '<button class="btn" onclick="__hardReload()">Obnovit stránku</button></div></main>';
         el.querySelector('p').textContent = msg;
       }
-      window.addEventListener('error', function (e) { fail(String(e.message || 'Neznámá chyba')); });
+      // Načte všechny soubory znovu ze sítě (obejde mezipaměť prohlížeče) a obnoví stránku.
+      window.__hardReload = function () {
+        var files = ['js/app.js','js/centrala.js','js/config.js','js/caesar.js','js/game.js','js/content.js','js/store.js','js/graph.js','js/sync.js','js/ui.js','js/scanner.js','js/views/ukol.js','js/views/finale.js','js/views/mapa.js','js/mapa-spanelsko.js','js/mapa-evropa.js','js/testsp.js','css/styles.css','data/cil.json','data/stanoviste.json'];
+        Promise.all(files.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); }))
+          .then(function () { location.reload(); });
+      };
+      window.addEventListener('error', function (e) {
+        var m = String(e.message || 'Neznámá chyba');
+        // Po nasazení nové verze může prohlížeč smíchat nové a staré soubory. Jednou se opraví sám.
+        if (/does not provide an export|Unexpected token|is not defined/.test(m)) {
+          try { if (!sessionStorage.getItem('rolnicka-healed')) { sessionStorage.setItem('rolnicka-healed', '1'); window.__hardReload(); return; } } catch (x) { /* nic */ }
+        }
+        fail(m);
+      });
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
       setTimeout(function () { if (!window.__appStarted) fail('Aplikace se nenačetla. Zkontrolujte připojení a obnovte stránku.'); }, 15000);
     })();
   </script>

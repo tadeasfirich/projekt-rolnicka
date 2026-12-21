@@ -51,6 +51,7 @@ function myPieces() {
 // ---------- start ----------
 async function main() {
   window.__appStarted = true;
+  try { sessionStorage.removeItem('rolnicka-healed'); } catch { /* nic */ }
   if (testLocked()) { testGate(root, unlockTest); return; }
   try { C = await loadContent(); } catch (e) {
     mount(root, h('main', { class: 'login' }, h('div', { class: 'login-card' },
