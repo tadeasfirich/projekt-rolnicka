@@ -19,7 +19,10 @@ const VIEWS = {
 };
 
 // Nejbližší popsané město ke špendlíku (v souřadnicích mapy)
+// Ibi je na mapě hned vedle Alicante. Kousek kolem Ibi se proto počítá jako zásah i pod širokým prstem.
 export function nearestCity(x, y) {
+  const ibi = M.cities.find((c) => c.name === 'Ibi');
+  if (ibi && Math.hypot(ibi.x - x, ibi.y - y) < 14) return 'Ibi';
   let best = null, bd = Infinity;
   for (const c of M.cities) { const d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = c; } }
   return best && bd < 60 ? best.name : 'nic';

@@ -53,6 +53,7 @@ export async function initAuth() {
     if (res?.account) account = res.account;
     if (!account) account = p.getActiveAccount() || p.getAllAccounts()[0] || null;
     if (account) p.setActiveAccount(account);
+    loadError = null;
     return account;
   } catch (e) {
     loadError = e;
@@ -124,6 +125,7 @@ async function graph(path, { method = 'GET', body, headers = {}, timeout = 8000,
   if (!res.ok) {
     let msg = String(res.status);
     try { msg = (await res.json()).error?.message || msg; } catch { /* nic */ }
+    if (res.status === 404) forgetIds(); // seznam mohl někdo smazat a založit znovu: příště se najde podle názvu
     const e = new Error(friendly(res.status, msg)); e.status = res.status; throw e;
   }
   if (res.status === 204) return null;
@@ -143,6 +145,11 @@ function friendly(status, msg) {
 const cacheKey = (k) => `rolnicka-sp:${CONFIG.sharepoint.hostname}${CONFIG.sharepoint.sitePath}:${k}`;
 let siteId = CONFIG.sharepoint.siteId || null;
 const listIds = {};
+function forgetIds() {
+  siteId = CONFIG.sharepoint.siteId || null;
+  for (const k of Object.keys(listIds)) delete listIds[k];
+  try { for (const k of ['site', 'list-stav', 'list-odpovedi']) localStorage.removeItem(cacheKey(k)); } catch { /* nic */ }
+}
 
 async function site() {
   if (siteId) return siteId;

@@ -11,9 +11,7 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap">
+  <link rel="stylesheet" href="css/pismo.css">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -34,7 +32,7 @@
       }
       // Načte všechny soubory znovu ze sítě (obejde mezipaměť prohlížeče) a obnoví stránku.
       window.__hardReload = function () {
-        var files = ['js/app.js','js/centrala.js','js/config.js','js/caesar.js','js/game.js','js/content.js','js/store.js','js/graph.js','js/sync.js','js/ui.js','js/scanner.js','js/views/ukol.js','js/views/finale.js','js/views/mapa.js','js/mapa-spanelsko.js','js/mapa-evropa.js','js/testsp.js','css/styles.css','data/cil.json','data/stanoviste.json'];
+        var files = ['js/app.js','js/centrala.js','js/config.js','js/caesar.js','js/game.js','js/content.js','js/store.js','js/graph.js','js/sync.js','js/ui.js','js/scanner.js','js/vendor/jsqr.js','js/views/ukol.js','js/views/finale.js','js/views/reflexe.js','js/views/mapa.js','js/mapa-spanelsko.js','js/mapa-evropa.js','js/testsp.js','css/styles.css','css/pismo.css','data/cil.json','data/stanoviste.json'];
         Promise.all(files.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); }))
           .then(function () { location.reload(); });
       };

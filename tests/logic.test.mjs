@@ -1,8 +1,8 @@
 // Spuštění: node tests/logic.test.mjs  (z kořene repozitáře)
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { encrypt, decrypt, sameSentence } from '../js/caesar.js';
-import { buildClass, route, variantOf, splitWord, normalizeStations, fieldsOf, checkAnswers, shuffled, fieldHidden, sampleAnswers } from '../js/game.js';
+import { buildClass, route, variantOf, splitWord, normalizeStations, fieldsOf, checkAnswers, shuffled, fieldHidden, sampleAnswers, parseNumber } from '../js/game.js';
 
 const cil = JSON.parse(readFileSync(new URL('../data/cil.json', import.meta.url)));
 const stations = normalizeStations(JSON.parse(readFileSync(new URL('../data/stanoviste.json', import.meta.url))));
@@ -73,7 +73,8 @@ t('Kontrola odpovědí na stanovištích', () => {
   // Island: kdo chodí 22. 12. – stačí i jen „Čichač“
   f = fieldsOf(by.chlapici, 'A', '1');
   for (const name of ['Gáttaþefur', 'Čichač u dveří', 'čichač', 'Door Sniffer']) assert.equal(checkAnswers(f, { f0: name, f1: 0, key: '13' }).ok, true, name);
-  assert.deepEqual(checkAnswers(f, { f0: 'Stúfur', f1: 0, key: '13' }).wrong, ['f0']);
+  for (const name of ['Stúfur', 'Prásk dveřmi', 'Hurðaskellir', 'Door Slammer']) assert.deepEqual(checkAnswers(f, { f0: name, f1: 0, key: '13' }).wrong, ['f0'], name);
+  for (const n13 of ['13', ' 13. ', '13 skřítků', 'třináct']) assert.equal(checkAnswers(f, { f0: 'čichač', f1: 0, key: n13 }).ok, true, n13);
   assert.equal(f.find((x) => x.key === 'key').correct, 13);
   assert.equal(fieldsOf(by.chlapici, 'A', '2').find((x) => x.key === 'key').correct, 12);
   // kočka: dvě výběrové otázky
@@ -92,6 +93,20 @@ t('Kontrola odpovědí na stanovištích', () => {
     assert.equal(checkAnswers(ff, sampleAnswers(ff)).ok, true, `${st.id} ${tr}`);
     assert.equal(checkAnswers(ff, sampleAnswers(ff, { wrong: true })).ok, false, `${st.id} ${tr} špatně`);
   }
+});
+t('Číslo i se slovem nebo datem', () => {
+  for (const x of ['12', '12.', '12. prosince', '12. 12.', 'dvanáctého', 'dvanáct']) assert.equal(parseNumber(x), 12, x);
+  assert.ok(Number.isNaN(parseNumber('nevím')));
+  assert.equal(parseNumber('tři'), 3);
+});
+t('Každé stanoviště má omyl k reflexi; stanoviště s internetem mají písemnou stopu', () => {
+  for (const st of stations) for (const k of ['typ', 'hlaska', 'tvrdila', 'pravda']) assert.ok(st.omyl?.[k], `${st.id} omyl.${k}`);
+  for (const id of ['medvedi', 'mouka']) assert.ok(stations.find((s) => s.id === id).stopa, id);
+});
+t('Service worker ukládá jen soubory, které existují', () => {
+  const src = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const files = [...src.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).filter((f) => f !== './');
+  for (const f of files) assert.ok(existsSync(new URL('../' + f, import.meta.url)), f);
 });
 t('Zamíchání slov na projektoru se liší od pořadí a je stálé', () => {
   const w = ['SERVER', 'JE', 'V', 'KERI', 'U', 'SCHODU'];

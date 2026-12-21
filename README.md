@@ -9,7 +9,7 @@ Webová aplikace (PWA) pro vánoční QR bojovku 7. ročníku. Šest týmů s ta
 
 - **Testovací režim (bez SharePointu):** <https://tadeasfirich.github.io/projekt-rolnicka/?test=1> a <https://tadeasfirich.github.io/projekt-rolnicka/centrala.html?test=1>
 
-Hra běží celá v tabletu (IndexedDB). SharePoint slouží jen jako spojka: přes něj jdou svolání, rozšifrování a záchranné karty z centrály a do něj se ukládají odpovědi. Když SharePoint nebo Wi-Fi vypadne, hraje se dál.
+Hra běží celá v tabletu (IndexedDB). Když GitHub neodpovídá, hlásí chybu nebo je Wi-Fi moc slabá, tablet po 2,5 s vezme stránku ze své paměti; funguje i skener QR. **Podmínka: tablet hru aspoň jednou otevřel s internetem.** SharePoint slouží jen jako spojka: přes něj jdou svolání, rozšifrování a záchranné karty z centrály a do něj se ukládají odpovědi. Když SharePoint nebo Wi-Fi vypadne, hraje se dál.
 
 ---
 
@@ -88,6 +88,7 @@ Názvy sloupců pište přesně takto (bez diakritiky), SharePoint z nich dělá
 | Zaseknutý tým | centrála → Záchranná karta | Vyberte tým a stanoviště, položte otázku, „Odpověděli správně“. Bez sítě: na tabletu Učitel – správa tabletu – Záchranná karta. |
 | Finále | centrála → Finále (na projektor) | 1 Návod s posuvnou abecedou, 2 Slova (z tabletů, nebo „Ukázat všechna slova“), 3 Klíč, 4 Věta → „Restart úspěšný“ a místo pokladu. |
 | Nouzové rozšifrování | centrála nahoře | „Rozšifrovat šifru“ → tablety ukážou rozluštěné slovo bez pořadí, projektor zamíchaná slova. Žáci seřadí tablety a napíšou větu. |
+| Reflexe | centrála → Reflexe (na projektor) | 1 Naše cesta (časy a pokusy celé třídy, bez pořadí týmů), 2 Proč se pletla (šest druhů omylu AI), 3 Kde to bylo uložené (vypínače serverů a „Zavolat server doopravdy“), 4 Co si beru (otázky). |
 | Export pro reflexi | centrála → Přehled | „Exportovat odpovědi (CSV)“ – otevře se v Excelu, včetně sloupců Dorazili, Cesta_s a NaStanovisti_s (sekundy). |
 
 **Sledování týmů:** tablet hlásí do SharePointu, kdy tým vyrazil ze základny a kdy otevřel stanoviště (sken QR nebo kód). Jdou do seznamu odpovědí jako řádky `_start` a `_prichod`, nové sloupce nejsou potřeba. Bez sítě se zařadí do fronty s časem tabletu, takže časy sedí i po výpadku.
@@ -114,7 +115,7 @@ Upravte `data/cil.json` přímo na GitHubu (tužka → Commit changes). Za minut
 - `placeReveal` – věta, kterou ukáže projektor po úspěšném restartu.
 - `teams` (nepovinné) – když má třída méně týmů než slov; centrála pak ukáže „slova bez týmu“.
 
-Úkoly stanovišť jsou v `data/stanoviste.json` (pořadí v souboru = pořadí v kruhu rotace): Katalánsko, Vánoční kočka, Medvědi, 13 skřítků, moučná válka, rejnok. Typy polí: výběr (`options` + `correct`), klíčová slova (`keywords`), číslo (`number`) a mapa (`map` + `target`). Pole s `"after": 0` se ukáže až po správné odpovědi na pole 0 (mapa až po správném městě). Text plakátů je v poli `poster`; fotky jsou jen na plakátech.
+Úkoly stanovišť jsou v `data/stanoviste.json` (pořadí v souboru = pořadí v kruhu rotace): Katalánsko, Vánoční kočka, Medvědi, 13 skřítků, moučná válka, rejnok. Typy polí: výběr (`options` + `correct`), klíčová slova (`keywords`), číslo (`number`) a mapa (`map` + `target`). Pole s `"after": 0` se ukáže až po správné odpovědi na pole 0 (mapa až po správném městě). Pole `omyl` je zdůvodnění chyby AI (tablet po splnění, centrála v Reflexi), `stopa` je písemná náhrada pro stanoviště, která potřebují internet: ukáže se s nápovědou, bez sítě hned. Možnosti výběru se zamíchají podle čísla týmu; `correct` je pořadí v JSONu. Text plakátů je v poli `poster`; fotky jsou jen na plakátech.
 
 Fotky na plakátech (všechny Wikimedia Commons, zmenšené a oříznuté): poleno – Slastic (volné dílo); caganer – Roeland P. (CC BY-SA 3.0); kočka – Doc Taxon (CC0) a Christine Rondeau (CC BY 2.0); Medvědi – Slaythehousebootsdownfrog a Lost.b.f. (obě CC BY-SA 4.0); moučná válka – Fotógrafo Ibi (CC BY-SA 4.0). Mapa Španělska: Natural Earth (volné dílo).
 
@@ -128,6 +129,7 @@ css/styles.css                         design (základ z aplikace Inventura)
 js/config.js                           jediné nastavení
 js/app.js                              tablet týmu
 js/centrala.js, js/views/finale.js     centrála a finále na projektor
+js/views/reflexe.js                    reflexe na projektor
 js/views/ukol.js                       obrazovka úkolu
 js/game.js, js/caesar.js               pravidla hry a šifra (bez rozhraní, testovatelné)
 js/store.js                            IndexedDB a fronta
@@ -135,6 +137,8 @@ js/views/mapa.js, js/mapa-spanelsko.js mapa na zapíchnutí špendlíku (bez int
 js/testsp.js                           testovací náhrada SharePointu
 js/graph.js, js/sync.js                přihlášení, SharePoint, odesílání fronty
 js/vendor/qrcode.js                    generátor QR (Kazuhiko Arase, MIT), offline
+js/vendor/jsqr.js                      čtečka QR (jsQR, Apache 2.0), offline záloha čtečky v Androidu
+css/pismo.css, css/fonts/              písmo Carlito (SIL OFL) přímo v aplikaci
 data/cil.json, data/stanoviste.json    obsah hry
 tests/logic.test.mjs                   node tests/logic.test.mjs
 sw.js, manifest.webmanifest, icons/    PWA

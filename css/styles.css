@@ -625,3 +625,36 @@ ul.mini-list { display: grid; gap: 6px; }
 .m-pin line { stroke: var(--kobalt); }
 .m-pin circle { fill: var(--kobalt); stroke: #fff; stroke-width: .6; }
 .m-pin circle.tip { fill: #14171f; stroke: none; }
+
+/* ---------- reflexe na projektoru ---------- */
+table.cesta { font-size: clamp(17px, 1.6vw, 22px); }
+table.cesta td { padding: 10px 14px 10px 0; vertical-align: middle; }
+table.cesta td small { display: block; font-size: 14px; }
+table.cesta td.cas { width: 42%; white-space: nowrap; }
+.cas-bar { display: inline-block; height: 18px; background: var(--kobalt); margin-right: 10px; vertical-align: -2px; }
+.wgrid.omyly { grid-template-columns: repeat(auto-fit, minmax(max(290px, 30%), 1fr)); }
+body.jen-reflexe .command-wrap { display: none; }
+.wcard.omyl { text-align: left; background: var(--paper); color: var(--ink); border-radius: 0; cursor: pointer; font-size: 19px; line-height: 1.35; border-style: dashed; min-height: 190px; }
+.wcard.omyl.open { border-style: solid; border-color: var(--kobalt); background: var(--fill); }
+.omyl-tvrz { font-style: italic; }
+.omyl-typ { font-size: 25px; line-height: 1.15; color: var(--kobalt); }
+.mista { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.misto { text-align: left; display: grid; gap: 4px; align-content: start; padding: 14px 16px; border: 2.5px solid var(--kobalt); border-radius: 0; background: var(--paper); color: var(--ink); cursor: pointer; font-size: 16px; line-height: 1.3; min-height: 124px; }
+.misto b { font-size: 22px; line-height: 1.15; }
+.misto small { color: var(--muted); font-size: 15px; }
+.misto.off { background: var(--ink); border-color: var(--ink); color: #fff; }
+.misto.off small { color: #d8dce5; }
+.misto.off b { text-decoration: line-through; }
+.misto.off .mark.bad { background: #fff; }
+.misto-stav { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 14px; }
+.cinnosti { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 0 28px; }
+.cinnost { display: flex; gap: 14px; align-items: flex-start; padding: 11px 0; border-bottom: 1px solid var(--line-soft); font-size: 18px; line-height: 1.3; min-height: 70px; }
+.cinnost b, .cinnost span:not(.mark) { display: block; }
+.cinnost > .mark { margin-top: 1px; }
+.cinnost div span { color: var(--muted); font-size: 17px; }
+.otaznik { flex: none; width: 22px; text-align: center; font-family: var(--mono); font-weight: 700; color: var(--muted); }
+.zive { border-top: 2.5px solid var(--ink); padding-top: 18px; display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; }
+.zive-out { display: flex; gap: 12px; align-items: flex-start; font-size: 20px; line-height: 1.35; flex: 1 1 380px; }
+.zive-out .mark { margin-top: 3px; }
+.otazka { font-size: clamp(38px, 5.4vw, 76px); font-weight: 700; line-height: 1.1; letter-spacing: -.015em; margin: 0; max-width: 22ch; }
+.hint-area > .box + .box { margin-top: 10px; }

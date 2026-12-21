@@ -60,6 +60,12 @@
           "p": "Panáček, který si dřepl a kaká. Nestojí vepředu u Ježíška – je schovaný v koutě betléma a děti ho hledají. Má přinést štěstí a úrodu, protože hnojí zemi."
         }
       ]
+    },
+    "omyl": {
+      "typ": "Vymyšlený detail",
+      "hlaska": "Tenhle zvyk jsem neznala, tak jsem si detail domyslela. A znělo to přesvědčivě.",
+      "tvrdila": "Děti mají poleno celý prosinec zavřené ve sklepě.",
+      "pravda": "Děti poleno od 8. prosince krmí a přikrývají dekou."
     }
   },
   {
@@ -122,6 +128,12 @@
           "p": "Sedláci tím strašili čeledíny: kdo pomohl před zimou zpracovat vlnu, dostal nové oblečení. Kdo lenošil, nedostal nic."
         }
       ]
+    },
+    "omyl": {
+      "typ": "Chybějící data",
+      "hlaska": "Znala jsem jen kočky pod stromečkem. O tom, co v datech chybí, sama nevím.",
+      "tvrdila": "Kočky jsou o Vánocích jen mazlíčci pod stromečkem.",
+      "pravda": "Na Islandu chodí obrovská Vánoční kočka a hledá, kdo nedostal nic nového na sebe."
     }
   },
   {
@@ -138,7 +150,9 @@
             "label": "Ve které zemi to je?",
             "keywords": [
               "rumun",
-              "romania"
+              "rumus",
+              "romania",
+              "roumania"
             ]
           }
         ]
@@ -169,7 +183,14 @@
           "p": "Hledejte podle obrázku. Otevřete v tabletu vyhledávač, ťukněte na ikonu fotoaparátu (Google Lens) a vyfoťte fotku z plakátu."
         }
       ]
-    }
+    },
+    "omyl": {
+      "typ": "Data bez popisku",
+      "hlaska": "Fotku jsem měla. Ale bez popisku nepoznám, kde a kdy vznikla.",
+      "tvrdila": "Mám fotky, ale nevím, odkud jsou.",
+      "pravda": "Medvědí tanec v Rumunsku, mezi Vánocemi a Novým rokem."
+    },
+    "stopa": "Hlavní město té země je Bukurešť. Na východě má Černé moře a v horách hrad Bran, kterému se říká Drákulův. Která země to je?"
   },
   {
     "id": "chlapici",
@@ -187,8 +208,8 @@
               "gatt",
               "cich",
               "cmuch",
-              "door",
-              "dver"
+              "sniffer",
+              "u dver"
             ]
           },
           {
@@ -302,6 +323,12 @@
           "does": "Krade svíčky z loje – ty se dají i jíst."
         }
       ]
+    },
+    "omyl": {
+      "typ": "Jedno pravidlo pro všechny",
+      "hlaska": "Česká data říkají Ježíšek. Použila jsem je i tam, kde neplatí.",
+      "tvrdila": "Na Islandu nosí dárky jeden Ježíšek.",
+      "pravda": "Na Islandu chodí 13 skřítků, každý v jiný den."
     }
   },
   {
@@ -325,8 +352,7 @@
               "Jen v městečku Ibi",
               "V Barceloně"
             ],
-            "correct": 1,
-            "afterCorrect": "Přesně tohle je chyba ROLNIČKY: z jednoho města udělat celou zemi."
+            "correct": 1
           },
           {
             "label": "Zapíchněte špendlík do mapy tam, kde to je.",
@@ -358,7 +384,14 @@
           "p": "Pusťte si video v tabletu a pozorně se dívejte. Zjistěte, kde se moučná válka slaví, a zapíchněte špendlík do mapy."
         }
       ]
-    }
+    },
+    "omyl": {
+      "typ": "Přehnané zobecnění",
+      "hlaska": "Přesně tohle je moje chyba: z jednoho města jsem udělala celou zemi.",
+      "tvrdila": "Moučná válka je zvyk ze Španělska.",
+      "pravda": "Slaví ji jen městečko Ibi u Alicante."
+    },
+    "stopa": "Co je ve videu: Muži v uniformách každý rok 28. prosince na jeden den převezmou vládu v městečku Ibi. Kdo neposlouchá jejich pravidla, platí pokutu. Létá mouka i vejce. Městečko leží v horách kousek nad Alicante."
   },
   {
     "id": "rejnok",
@@ -409,6 +442,12 @@
           "p": "Pro mnoho Islanďanů bez rejnoka nejsou Vánoce. Jiní před tím smradem utíkají z domu."
         }
       ]
+    },
+    "omyl": {
+      "typ": "Správný fakt, špatný důvod",
+      "hlaska": "Datum jsem měla dobře, důvod jsem si domyslela. I věta se správným začátkem se může mýlit na konci.",
+      "tvrdila": "Rejnok se jí 23. prosince, protože je to nejdražší sváteční hostina.",
+      "pravda": "Býval to postní den a rejnok byl levné jídlo chudých rybářů."
     }
   }
 ]

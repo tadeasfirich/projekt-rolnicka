@@ -10,7 +10,7 @@ import { decrypt } from './caesar.js';
 import { initAuth, auth, login, logout, sp, stavFields } from './graph.js';
 import { startQueue, flush, pill, explain, markOk, markFail, net } from './sync.js';
 import { taskView } from './views/ukol.js';
-import { openScanner, scannerSupported } from './scanner.js';
+import { openScanner, closeScanner, scannerSupported } from './scanner.js';
 
 let C = null;       // obsah hry
 let S = null;       // stav tabletu (IndexedDB 'tablet')
@@ -34,7 +34,12 @@ function blank() {
   };
 }
 async function save() { await store.set('tablet', S); }
-async function reload() { S = { ...blank(), ...((await store.get('tablet')) || {}) }; }
+// Vrací true, když se stav oproti obrazovce opravdu změnil (jiná karta téže aplikace).
+async function reload() {
+  const before = JSON.stringify(S);
+  S = { ...blank(), ...((await store.get('tablet')) || {}) };
+  return JSON.stringify(S) !== before;
+}
 
 const cls = () => (S.trida ? C.classes[S.trida] : null);
 const myRoute = () => route(S.tym, C.ids);
@@ -82,13 +87,34 @@ async function main() {
     if (!S.tym || S.stage === 'setup') render();
     poll();
   });
-  startQueue({ resolveHra: () => S.gameId });
+  startQueue({ resolveHra });
 
-  store.onExternalChange(async (key) => { if (key === 'tablet') { await reload(); render(); renderOverlay(); } });
+  // Překreslit jen při skutečné změně: návrat z videa nebo z Google Lens nesmí smazat rozepsanou odpověď ani odskočit nahoru.
+  const refresh = async () => { if (await reload()) render({ keepScroll: true }); renderOverlay(); };
+  store.onExternalChange((key) => { if (key === 'tablet') refresh(); });
   document.addEventListener('visibilitychange', async () => {
-    if (document.visibilityState === 'visible') { await reload(); render(); renderOverlay(); pollNow(); }
+    if (document.visibilityState !== 'visible') return;
+    await refresh(); keepAwake(); pollNow();
   });
+  keepAwake();
+  navigator.storage?.persist?.().catch(() => {}); // ať prohlížeč postup týmu nesmaže při nedostatku místa
 }
+
+// Displej tabletu během hry nezhasíná (jinak by žáci zůstali před zamykací obrazovkou).
+let wakeLock = null;
+async function keepAwake() {
+  if (!S.tym || document.visibilityState !== 'visible' || !navigator.wakeLock || (wakeLock && !wakeLock.released)) return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch { /* nejde, hra jede dál */ }
+}
+
+// Hra založená v tabletu bez sítě (id „local…“) → skutečná hra ze SharePointu. null = ještě není známá, záznam počká.
+// Záznamy staré místní hry se nikdy nepřipíšou hře jiné třídy; odejdou pod svým vlastním označením.
+async function resolveHra(local) {
+  const map = (await store.get('localHry')) || {};
+  if (map[local]) return map[local];
+  return local === S.gameId ? null : local;
+}
+const sendQueue = () => flush(resolveHra);
 
 function buildShell() {
   els.who = h('small');
@@ -181,13 +207,13 @@ function viewIntro() {
       h('ol', { class: 'rules' },
         h('li', null, 'Kdo drží tablet, čte nahlas. Po každém stanovišti tablet předáte dál doleva.'),
         h('li', null, 'Na stanovišti naskenujte QR na plakátu. Úkol se otevře jen na místě, kam vás tablet pošle.'),
-        h('li', null, 'Neběhejte a neopisujte od jiných týmů. Každý tým má jiné úkoly i jiný kód.'))),
+        h('li', null, 'Neběhejte a neopisujte od jiných týmů. Každý tým má jiné pořadí i jiný kód.'))),
     h('div', { class: 'box fill go-first' }, h('h4', null, 'První místo'),
       h('b', { class: 'place' }, first.place), h('span', { class: 'muted' }, first.title)),
     h('button', {
       class: 'btn primary wide xl', onclick: async () => {
         S.stage = 'go';
-        if (!S.started) { S.started = Date.now(); logEvent('_start', { dalsi: nextStation() }); }
+        markStarted();
         await save(); render();
       },
     }, 'Začít misi'));
@@ -223,7 +249,7 @@ function viewTask() {
   const st = C.byId[S.current];
   const id = st.id;
   return taskView({
-    station: st, variant: variant(), trida: S.trida,
+    station: st, variant: variant(), trida: S.trida, team: S.tym,
     draft: S.drafts[id], attempts: S.attempts[id] || 0, hintAt: S.hintAt[id] || null, hintUsed: !!S.hintUsed[id],
     step: S.order.length + 1, total: C.ids.length,
     test: TEST,
@@ -246,7 +272,7 @@ function viewReward() {
   const st = C.byId[id];
   const d = S.done[id];
   const kq = keyQuestionFor(st, S.trida);
-  const after = afterCorrectText(fieldsOf(st, variant(), S.trida));
+  const after = afterCorrectText(fieldsOf(st, variant(), S.trida)) || st.omyl?.hlaska;
   const next = nextStation();
   return h('div', { class: 'stack' }, ...[
     h('div', null,
@@ -314,6 +340,7 @@ function renderOverlay() {
   const key = `${rec}|${rev}|${S.order.length}|${S.tym}|${S.trida}|${S.pendingNewGame?.hra || ''}`;
   if (key === overlayKey) return;
   overlayKey = key;
+  if (rec || rev) closeScanner(); // otevřený fotoaparát by svolání zakryl
   if (!rec && !rev) { els.overlay.hidden = true; document.body.classList.remove('locked'); return; }
   els.overlay.hidden = false;
   document.body.classList.add('locked');
@@ -345,11 +372,10 @@ function renderOverlay() {
 function parseScan(text) {
   const t = String(text || '').trim();
   try {
-    const u = new URL(t);
-    const st = u.searchParams.get('st');
-    if (st) return st;
+    const st = String(new URL(t).searchParams.get('st') || '').toLowerCase();
+    return C.byId[st] ? st : null;
   } catch { /* není adresa */ }
-  const up = t.toUpperCase();
+  const up = t.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/0/g, 'O'); // „P L N 0“ → PLNO
   if (C.byCode[up]) return C.byCode[up].id;
   if (C.byId[t.toLowerCase()]) return t.toLowerCase();
   return null;
@@ -359,27 +385,32 @@ async function handleScan(text) {
   if (!S.tym) { toast('Tablet ještě není nastavený. Zavolejte učitele.'); return; }
   if (recallActive()) return;
   const id = parseScan(text);
-  if (!id) { flashMsg(h('p', { class: 'form-err' }, 'Tenhle kód neznám. Zkontrolujte ho a zkuste znovu.')); return; }
+  if (!id) { flashMsg(h('p', { class: 'form-err' }, 'Tenhle kód neznám. Zkontrolujte ho a zkuste to znovu.')); return; }
   const st = C.byId[id];
   const next = nextStation();
   if (S.stage === 'task' && S.current === id) { render(); return; }
-  if (S.stage === 'reward' && S.current) {
-    toast('Nejdřív dokončete předchozí stanoviště: mini-akci a předání tabletu.'); render(); return;
-  }
   if (!next) { render(); return; }
+  if (S.stage === 'reward' && S.current === id) { render(); return; }
   if (S.done[id]) {
     flashMsg(rolnicka(`Tohle stanoviště už máte hotové. Vaše další stanoviště: ${C.byId[next].place} (${C.byId[next].title}).`));
     return;
   }
   if (id !== next) {
-    flashMsg(rolnicka(`Tady teď nejste. Vaše další stanoviště: ${C.byId[next].place} (${C.byId[next].title}).`));
+    flashMsg(rolnicka(`Sem teď nemáte jít. Vaše další stanoviště: ${C.byId[next].place} (${C.byId[next].title}).`));
     return;
   }
+  // Tým, který neťukl na „Jdeme na další místo“ (nebo na „Začít misi“), se nezdržuje: sken správného místa stačí.
+  markStarted();
   S.stage = 'task'; S.current = st.id;
   if (!S.arrived) S.arrived = {};
   if (!S.arrived[id]) { S.arrived[id] = Date.now(); logEvent('_prichod', { st: id }); }
   await save();
   render();
+}
+
+function markStarted() {
+  if (S.started) return;
+  S.started = Date.now(); logEvent('_start', { dalsi: nextStation() });
 }
 
 // Události pro sledování týmů v centrále (vyrazili, dorazili na stanoviště).
@@ -393,9 +424,15 @@ function logEvent(kind, data) {
       Trida: String(S.trida), Hra: S.gameId, Tym: Number(S.tym), Stanoviste: kind, Varianta: variant(),
       Spravne: '', Odpovedi: JSON.stringify(data), Dilek: '', Napoveda: 'ne', Pokusy: 0, Cas: new Date().toISOString(),
     },
-  }).then(() => flush(() => S.gameId)).catch(() => {});
+  }).then(sendQueue).catch(() => {});
 }
 function flashMsg(node) {
+  // uprostřed úkolu jen upozornit: tým o rozdělanou práci nepřijde a nemusí znovu skenovat
+  if (S.stage === 'task' && S.current && !S.done[S.current]) {
+    render({ keepScroll: true });
+    modal((close) => [node, h('button', { class: 'btn primary wide', onclick: () => close() }, 'Zpět k úkolu')]);
+    return;
+  }
   flash = node;
   if (S.stage !== 'go') { S.stage = 'go'; S.current = null; save(); }
   render();
@@ -422,7 +459,7 @@ async function completeStation(id, { answers = {}, attempts = 1, rescue = false 
       Napoveda: S.hintUsed[id] ? 'ano' : 'ne', Pokusy: Number(attempts), Cas: new Date().toISOString(),
     },
   });
-  flush(() => S.gameId);
+  sendQueue();
 }
 
 // ---------- nastavení tabletu ----------
@@ -459,7 +496,7 @@ function setupDialog(pre = {}) {
             if (keep.gameId) await store.set(`archiv-${keep.gameId}-${Date.now()}`, keep);
             if (keep.setupAt) await store.mediaDel(`${keep.setupAt}|`); // fotky předchozího týmu z tabletu pryč
             await save();
-            close(); render(); renderOverlay(); pollNow();
+            close(); render(); renderOverlay(); pollNow(); keepAwake();
             toast(`Tablet je nastavený: tým ${tym}, ${C.classes[trida].label}.`);
           },
         }, 'Uložit a zamknout'),
@@ -500,7 +537,7 @@ async function openAdmin() {
         auth.enabled && (!auth.account || auth.needsLogin)
           ? h('button', { class: 'btn primary', onclick: () => login().catch(() => toast('Přihlášení teď nejde. Hra jede dál.')) }, 'Přihlásit tablet k SharePointu')
           : null,
-        auth.enabled && net.pending ? h('button', { class: 'btn', onclick: () => { flush(() => S.gameId); close(); } }, 'Odeslat frontu znovu') : null,
+        auth.enabled && net.pending ? h('button', { class: 'btn', onclick: () => { sendQueue(); close(); } }, 'Odeslat frontu znovu') : null,
         h('button', {
           class: 'btn', onclick: async () => {
             close();
@@ -545,6 +582,9 @@ async function poll() {
   polling = true;
   let wait = CONFIG.pollSeconds * 1000;
   try {
+    // Karta na pozadí (puštěné video, starší karta po skenu fotoaparátem) nic nestahuje ani nepotvrzuje svolání.
+    if (document.visibilityState === 'hidden') { wait = 5000; return; }
+    if (auth.enabled && !auth.account && auth.loadError) { await initAuth(); renderPillArea(); } // síť se vrátila až po startu
     if (!auth.enabled || !auth.account) { wait = 10000; return; }
     if (!S.remote?.itemId || S.remote.hra !== S.gameId || pollN % 10 === 0 || ['konec'].includes(S.remote?.faze)) {
       remoteActive = await sp.activeGame();
@@ -569,6 +609,7 @@ async function applyActive(active) {
   if (!S.tym) return;
   if (active.hra === S.gameId) { await applyRow(active); if (S.pendingNewGame) { S.pendingNewGame = null; await save(); renderBanner(); } return; }
   if (String(S.gameId).startsWith('local') && active.trida === S.trida) {
+    await store.set('localHry', { ...((await store.get('localHry')) || {}), [S.gameId]: active.hra });
     S.gameId = active.hra; // tablet nastavený bez sítě se připojí k hře své třídy
     S.ackRecall = active.svolaniId || '';
     await save();
@@ -590,8 +631,9 @@ async function applyRow(row) {
   for (const z of row.zachrana || []) {
     if (Number(z.tym) === Number(S.tym) && C.byId[z.st] && !S.done[z.st]) {
       const wasHere = (S.stage === 'task' && S.current === z.st) || (S.stage === 'go' && nextStation() === z.st);
+      const { stage, current } = S;
       await completeStation(z.st, { rescue: true });
-      if (!wasHere) { S.stage = 'go'; S.current = null; await save(); }
+      if (!wasHere) { S.stage = stage; S.current = current; await save(); } // tým zůstane u toho, co zrovna dělá
       render();
       toast(`Záchranná karta: stanoviště ${C.byId[z.st].title} uznáno.`);
     }
@@ -608,7 +650,7 @@ async function applyRow(row) {
         Dilek: '', Napoveda: 'ne', Pokusy: 0, Cas: new Date().toISOString(),
       },
     });
-    flush(() => S.gameId);
+    sendQueue();
   }
   if (JSON.stringify(S.remote) !== before || ackChanged) await save();
   renderOverlay();
@@ -665,7 +707,7 @@ function openTestPanel() {
             : h('button', { class: 'btn small dashed-btn', disabled: !ready || undefined, onclick: () => remoteAct({ Rozsifrovano: 'ano' }, 'Rozšifrovávám… do pár sekund.') }, 'Rozšifrovat')),
         h('label', { class: 'check' }, h('input', {
           type: 'checkbox', checked: testNet.offline || undefined,
-          onchange: (e) => { testNet.offline = e.target.checked; pollNow(); flush(() => S.gameId); },
+          onchange: (e) => { testNet.offline = e.target.checked; pollNow(); sendQueue(); },
         }), 'Simulovat výpadek sítě'),
         h('label', { class: 'check' }, h('input', {
           type: 'checkbox', checked: localStorage.getItem('rolnicka-test-longhint') === '1' || undefined,
@@ -699,7 +741,7 @@ function viewPreview() {
     h('span', { class: 'tag' }, `Náhled – ${C.classes[p.trida]?.label}`));
   if (p.result) {
     const kq = keyQuestionFor(st, p.trida);
-    const after = afterCorrectText(fieldsOf(st, p.variant, p.trida));
+    const after = afterCorrectText(fieldsOf(st, p.variant, p.trida)) || st.omyl?.hlaska;
     return h('div', { class: 'stack' }, top,
       h('div', null, h('div', { class: 'eyebrow' }, `${st.place} – hotovo`), h('h1', { class: 'title' }, st.title), h('hr', { class: 'rule' })),
       rolnicka(MSG.ok, after ? h('p', { class: 'voice-text' }, after) : null),

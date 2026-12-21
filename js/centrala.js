@@ -10,6 +10,7 @@ import { route, variantOf, splitWord, dilky, TYPE_LABEL, plural } from './game.j
 import { initAuth, auth, login, logout, sp, stavFields } from './graph.js';
 import { markOk, markFail, onNet, net } from './sync.js';
 import { finaleView } from './views/finale.js';
+import { reflexeView } from './views/reflexe.js';
 
 let C = null;
 let S = null;            // stav centrály
@@ -23,7 +24,7 @@ function blank() {
   return {
     trida: null, hra: null, itemId: null, faze: 'priprava', rozsifrovano: false, start: null,
     svolaniId: '', zachrana: [], potvrzeni: '', dirty: false, archiveItemId: null,
-    tab: 'priprava', finale: { step: 'navod' },
+    tab: 'priprava', finale: { step: 'navod' }, reflexe: {},
   };
 }
 async function save({ quiet = false, push = false } = {}) {
@@ -47,7 +48,11 @@ async function main() {
   }
   S = { ...blank(), ...((await store.get('centrala')) || {}) };
   if (!S.trida) S.trida = C.classIds[0];
-  await initAuth();
+  // Přihlášení nesmí zdržet centrálu: když se Microsoft neozve do 6 s, jde to dál s PINem a účet se doplní později.
+  let started = false;
+  const signIn = initAuth().then(() => { if (els.pill) renderStatus(); else if (isTeacher() && !started) { started = true; start(); } });
+  await Promise.race([signIn, new Promise((r) => { setTimeout(r, 6000); })]);
+  if (started) return;
 
   let unlocked = false;
   try { unlocked = sessionStorage.getItem('rolnicka-centrala') === '1'; } catch { /* nic */ }
@@ -60,9 +65,10 @@ async function main() {
       h('hr', { class: 'rule' }),
       h('div', { class: 'btn-col' },
         auth.enabled && !TEST ? h('button', { class: 'btn primary wide xl', onclick: () => login() }, h('span', { class: 'ms-logo', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')), 'Přihlásit přes Microsoft') : null,
-        h('button', { class: 'btn wide', onclick: async () => { if (await pinDialog(CONFIG.pin)) { try { sessionStorage.setItem('rolnicka-centrala', '1'); } catch { /* nic */ } start(); } } }, 'Zadat PIN')))));
+        h('button', { class: 'btn wide', onclick: async () => { if (await pinDialog(CONFIG.pin)) { try { sessionStorage.setItem('rolnicka-centrala', '1'); } catch { /* nic */ } if (!started) { started = true; start(); } } } }, 'Zadat PIN')))));
     return;
   }
+  started = true;
   start();
 }
 
@@ -102,10 +108,12 @@ function render() {
   els.ctx.textContent = S.hra ? `${c?.label} – ${fazeLabel(S.faze)}` : 'Hra není založená';
   renderStatus();
   renderBar();
-  const tabs = [['prehled', 'Přehled'], ['finale', 'Finále'], ['zachrana', 'Záchranná karta'], ['priprava', 'Příprava']];
+  const tabs = [['prehled', 'Přehled'], ['finale', 'Finále'], ['reflexe', 'Reflexe'], ['zachrana', 'Záchranná karta'], ['priprava', 'Příprava']];
   mount(els.tabs, tabs.map(([id, label]) => h('button', { type: 'button', 'aria-pressed': String(S.tab === id), onclick: () => { S.tab = id; save(); } }, label)));
-  document.body.classList.toggle('projector', S.tab === 'finale');
+  document.body.classList.toggle('projector', S.tab === 'finale' || S.tab === 'reflexe');
+  document.body.classList.toggle('jen-reflexe', S.tab === 'reflexe'); // při reflexi velitelský pruh nepřekáží
   if (S.tab === 'finale') mount(els.main, finaleView({ content: C, cls: c, st: S, answersByTeam: byTeam(), save: (o) => save(o), onSolved: () => { S.faze = 'finale'; S.dirty = true; syncNow(); } }));
+  else if (S.tab === 'reflexe') mount(els.main, reflexeView({ content: C, cls: c, st: S, answersByTeam: byTeam(), stays: stays(), pocetTymu: c.teams, save: (o) => save(o) }));
   else if (S.tab === 'prehled') mount(els.main, viewOverview());
   else if (S.tab === 'zachrana') mount(els.main, viewRescue());
   else mount(els.main, viewPrep());
@@ -147,10 +155,11 @@ function renderBar() {
   const recalled = S.faze === 'svolani' || S.faze === 'finale';
   const conf = confirmedCount();
   mount(els.bar,
+    S.faze === 'priprava' ? h('button', { class: 'btn primary xl', onclick: startGame }, 'Spustit odpočet hry') : null,
     recalled
       ? h('button', { class: 'btn xl', onclick: () => { S.faze = 'hra'; save({ push: true }); toast('Svolání zrušeno. Tablety se vrátí do hry.', { action: 'Zpět', onAction: () => { S.faze = 'svolani'; save({ push: true }); } }); } }, 'Zrušit svolání')
       : h('button', {
-        class: 'btn primary xl', onclick: async () => {
+        class: `btn ${S.faze === 'priprava' ? '' : 'primary '}xl`, onclick: async () => {
           if (!(await confirmDialog(`Opravdu svolat všech ${c.teams} týmů?`, `Všechny tablety přepnou na „${CONFIG.recallText}“ a hra se zamkne.`, 'Svolat všechny'))) return;
           S.faze = 'svolani'; S.svolaniId = Date.now().toString(36); S.tab = S.tab === 'priprava' ? 'prehled' : S.tab;
           save({ push: true });
@@ -169,6 +178,8 @@ function renderBar() {
       S.rozsifrovano ? h('span', null, h('span', { class: 'mark ok', 'aria-hidden': 'true' }), ' Rozšifrováno') : null,
       S.dirty ? h('span', { class: 'muted' }, h('span', { class: 'mark wait', 'aria-hidden': 'true' }), ' čeká na odeslání') : null));
 }
+
+function startGame() { S.faze = 'hra'; S.start = new Date().toISOString(); save({ push: true }); }
 
 function tickClock() {
   if (!S.start || !['hra', 'svolani'].includes(S.faze)) { els.clock.replaceChildren(); return; }
@@ -239,6 +250,13 @@ function timeline(team, done = byTeam()[team] || []) {
   else if (prev != null) status = { kind: 'go', id: next, since: prev };
   else status = { kind: 'base', id: next };
   return { steps, status, next, start };
+}
+
+// čas na každém stanovišti přes celou třídu: { id: [ms, …] } – pro reflexi, bez čísel týmů
+function stays() {
+  const out = {};
+  for (const [t, list] of Object.entries(byTeam())) for (const x of timeline(Number(t), list).steps) if (Number.isFinite(x.stay)) (out[x.id] = out[x.id] || []).push(x.stay);
+  return out;
 }
 
 function statusCell(tl) {
@@ -419,7 +437,7 @@ function viewPrep() {
       spare.map((x) => h('p', { class: 'num' }, `${x.pos}. ${x.w}`))) : null,
     S.hra ? h('div', { class: 'box' }, h('h4', null, 'Aktuální hra'),
       h('p', null, h('b', { class: 'num' }, S.hra), ` – ${cls()?.label || ''} – ${fazeLabel(S.faze)}`),
-      S.faze === 'priprava' ? h('button', { class: 'btn primary', onclick: () => { S.faze = 'hra'; S.start = new Date().toISOString(); save({ push: true }); } }, 'Spustit odpočet hry') : null) : null,
+      S.faze === 'priprava' ? h('button', { class: 'btn primary', onclick: startGame }, 'Spustit odpočet hry') : null) : null,
     h('button', { class: 'btn primary wide xl', onclick: newGame }, `Nová hra – ${c.label}`),
     h('p', { class: 'small muted' }, 'Tablety se přepnou na novou hru až po zadání PINu (nahoře se jim ukáže pruh „Přepnout“).'),
     h('div', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, 'Tisk a nastavení')),
@@ -501,28 +519,36 @@ async function makeLists() {
 let syncTimer = null, syncing = false;
 function syncNow() { clearTimeout(syncTimer); syncLoop(); }
 
+const snapshot = () => JSON.stringify(stavFields({ ...S, trida: S.hraTrida || S.trida }));
+
 async function syncLoop() {
   clearTimeout(syncTimer);
   if (syncing) { syncTimer = setTimeout(syncLoop, 500); return; }
   syncing = true;
+  let failed = false;
   try {
     if (!auth.enabled || !auth.account) return;
     if (S.archiveItemId) {
-      await sp.updateGame(S.archiveItemId, { Faze: 'konec' });
+      try { await sp.updateGame(S.archiveItemId, { Faze: 'konec' }); } catch (e) { if (e.status !== 404) throw e; } // řádek už někdo smazal: nevadí
       S.archiveItemId = null; await save({ quiet: true });
     }
     if (S.hra && !S.itemId && S.dirty) {
-      S.itemId = await sp.createGame({ ...S, trida: S.hraTrida || S.trida });
-      S.dirty = false; await save({ quiet: true });
+      const novy = S, snap = snapshot();
+      const id = await sp.createGame({ ...S, trida: S.hraTrida || S.trida });
+      novy.itemId = id;
+      if (S === novy && snapshot() === snap) S.dirty = false; // mezitím svolané se odešle v dalším kole
+      await save({ quiet: true });
     } else if (S.itemId && S.dirty) {
-      const snap = JSON.stringify(stavFields({ ...S, trida: S.hraTrida || S.trida }));
+      const snap = snapshot();
       await sp.updateGame(S.itemId, JSON.parse(snap));
-      if (JSON.stringify(stavFields({ ...S, trida: S.hraTrida || S.trida })) === snap) S.dirty = false;
+      if (snapshot() === snap) S.dirty = false;
       await save({ quiet: true });
     } else if (S.itemId) {
       // druhé zařízení centrály (mobil) mohlo něco změnit
-      const row = await sp.getGame(S.itemId);
-      if (row.faze !== S.faze || row.rozsifrovano !== S.rozsifrovano || row.svolaniId !== S.svolaniId || JSON.stringify(row.zachrana) !== JSON.stringify(S.zachrana)) {
+      const id = S.itemId;
+      const row = await sp.getGame(id);
+      // Než odpověď dorazila, mohl učitel ťuknout na Svolat nebo založit novou hru. Jeho volba má přednost před starými daty.
+      if (S.dirty || S.itemId !== id) { /* odešle se v dalším kole */ } else if (row.faze !== S.faze || row.rozsifrovano !== S.rozsifrovano || row.svolaniId !== S.svolaniId || JSON.stringify(row.zachrana) !== JSON.stringify(S.zachrana)) {
         Object.assign(S, { faze: row.faze, rozsifrovano: row.rozsifrovano, svolaniId: row.svolaniId, zachrana: row.zachrana, start: row.start || S.start });
         if (row.faze === 'konec') { S = { ...blank(), trida: S.trida, tab: 'priprava' }; }
         await save({ quiet: true });
@@ -537,12 +563,14 @@ async function syncLoop() {
     }
     markOk(); net.error = '';
   } catch (e) {
+    failed = true;
     markFail(e);
     if (e.missingList) net.error = e.message;
   } finally {
     syncing = false;
     render2();
-    syncTimer = setTimeout(syncLoop, 3000);
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncLoop, S.dirty && !failed ? 700 : 3000);
   }
 }
 
@@ -551,7 +579,7 @@ let lastSig = '';
 function render2() {
   renderStatus(); renderBar();
   els.ctx.textContent = S.hra ? `${cls()?.label} – ${fazeLabel(S.faze)}` : 'Hra není založená';
-  const relevantAnswers = S.tab !== 'finale' || S.finale.step === 'slova';
+  const relevantAnswers = S.tab === 'reflexe' ? (S.reflexe?.step || 'cesta') === 'cesta' : S.tab !== 'finale' || S.finale.step === 'slova';
   const sig = JSON.stringify([S.tab, S.faze, S.rozsifrovano, S.svolaniId, S.zachrana.length, S.hra, relevantAnswers ? answers.length : 0]);
   if (sig === lastSig) return;
   const active = document.activeElement;
@@ -567,7 +595,8 @@ async function answersLoop() {
       answers = rows; answersAt = Date.now();
       const conf = confirmedCount();
       const pot = S.svolaniId ? `${S.svolaniId}: ${conf} z ${cls().teams}` : '';
-      if (pot !== S.potvrzeni && S.itemId) { S.potvrzeni = pot; S.dirty = true; }
+      // Jen tenhle jeden sloupec: druhé zařízení (mobil) by jinak přepsalo svolání svým starším stavem.
+      if (pot !== S.potvrzeni && S.itemId) { S.potvrzeni = pot; await sp.updateGame(S.itemId, { Potvrzeni: pot }); }
       if (changed) render2();
     }
   } catch (e) { markFail(e); }

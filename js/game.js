@@ -121,6 +121,15 @@ export function teamWord(cls, team, { plain = false } = {}) {
 export function norm(s) {
   return String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
+// „13“, „13.“, „12. prosince“, „12. 12.“ i „dvanáctého“ → číslo
+const CISLA = ['nula', 'jed', 'dv[ae]', 'tri', 'ctyr', 'pet', 'sest', 'sedm', 'osm', 'devet', 'deset', 'jedenact', 'dvanact', 'trinact', 'ctrnact', 'patnact'];
+export function parseNumber(s) {
+  const t = norm(s);
+  const m = t.match(/-?\d+/);
+  if (m) return Number(m[0]);
+  for (let i = CISLA.length - 1; i >= 0; i--) if (new RegExp(`(^|\\s)${CISLA[i]}`).test(t)) return i;
+  return NaN;
+}
 export function wordCount(s) {
   return String(s ?? '').trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 }
@@ -181,7 +190,7 @@ export function fieldCorrect(f, a) {
   if (f.kind === 'free') return wordCount(a) >= 2;
   if (f.kind === 'map') return !!a && a.nearest === f.target;
   if (f.kind === 'choice' || f.kind === 'parts') return a !== undefined && a !== null && a !== '' && Number(a) === Number(f.correct);
-  if (f.kind === 'number') return a !== undefined && a !== null && String(a).trim() !== '' && Number(String(a).replace(',', '.')) === f.correct;
+  if (f.kind === 'number') return a !== undefined && a !== null && String(a).trim() !== '' && parseNumber(a) === f.correct;
   return !!String(a ?? '').trim() && matchesKeywords(a, f.keywords);
 }
 
@@ -212,7 +221,7 @@ export function checkAnswers(fields, answers) {
       else if (Number(a) !== Number(f.correct)) wrong.push(f.key);
     } else if (f.kind === 'number') {
       if (a === undefined || a === null || String(a).trim() === '') missing.push(f.key);
-      else if (Number(String(a).replace(',', '.')) !== f.correct) wrong.push(f.key);
+      else if (parseNumber(a) !== f.correct) wrong.push(f.key);
     } else if (f.kind === 'keywords') {
       if (!String(a ?? '').trim()) missing.push(f.key);
       else if (!matchesKeywords(a, f.keywords)) wrong.push(f.key);

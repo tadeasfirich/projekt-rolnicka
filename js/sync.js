@@ -22,7 +22,7 @@ export function markFail(e) {
   if (was !== net.offline || !e?.offline) emit();
 }
 
-// hraPro: funkce, která místní id hry (začíná „local“) nahradí skutečným, až je známé
+// resolveHra(místní id): skutečné id hry, nebo null, když ještě není známé (záznam počká ve frontě)
 export function startQueue({ resolveHra } = {}) {
   store.onQueue(refreshCount);
   refreshCount();
@@ -42,6 +42,13 @@ async function refreshCount() {
 let flushing = false;
 export async function flush(resolveHra) {
   if (flushing || !auth.enabled || !auth.account) return;
+  // Sken fotoaparátem otevře další kartu. Frontu smí odesílat vždy jen jedna, jinak by odpověď přišla dvakrát.
+  if (navigator.locks) return navigator.locks.request(`rolnicka-fronta-${auth.test ? 'test' : 'ostra'}`, { ifAvailable: true }, (lock) => (lock ? flushNow(resolveHra) : undefined));
+  return flushNow(resolveHra);
+}
+
+async function flushNow(resolveHra) {
+  if (flushing) return;
   flushing = true;
   try {
     const items = (await store.queueAll()).sort((a, b) => a.id - b.id);
@@ -50,8 +57,9 @@ export async function flush(resolveHra) {
     for (const it of items) {
       const fields = { ...it.fields };
       if (String(fields.Hra || '').startsWith('local')) {
-        const real = resolveHra && resolveHra();
-        if (!real || real.startsWith('local')) continue; // počká, až tablet pozná skutečnou hru
+        const real = resolveHra && await resolveHra(fields.Hra);
+        if (!real) continue; // počká, až tablet pozná skutečnou hru
+        fields.Title = String(fields.Title || '').replace(fields.Hra, real);
         fields.Hra = real;
       }
       try {

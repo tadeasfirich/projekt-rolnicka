@@ -1,7 +1,7 @@
 // Obrazovka úkolu na stanovišti: zadání podle varianty, pole pro odpověď, nápověda s odpočtem, odeslání.
 
 import { h, rolnicka } from '../ui.js';
-import { TYPE_LABEL, MSG, fieldsOf, checkAnswers, isPart, stripBrackets, sampleAnswers, fieldHidden } from '../game.js';
+import { TYPE_LABEL, MSG, fieldsOf, checkAnswers, isPart, stripBrackets, sampleAnswers, fieldHidden, shuffled } from '../game.js';
 import { hintSeconds } from '../config.js';
 import { mapControl } from './mapa.js';
 
@@ -54,7 +54,10 @@ export function taskView(ctx) {
       }));
     } else if (f.kind === 'choice') {
       const btns = [];
-      control = h('div', { class: 'options', role: 'radiogroup' }, f.options.map((o, i) => {
+      // Pořadí možností zamíchané podle týmu: v datech je správná skoro vždycky první. Ukládá se původní číslo.
+      const poradi = shuffled(f.options.map((_, i) => i), `${station.id}-${f.key}-${ctx.team || 0}`);
+      control = h('div', { class: 'options', role: 'radiogroup' }, poradi.map((i) => {
+        const o = f.options[i];
         const b = h('button', {
           type: 'button', class: 'option', role: 'radio',
           'aria-checked': String(answers[f.key] !== undefined && Number(answers[f.key]) === i),
@@ -94,18 +97,21 @@ export function taskView(ctx) {
   // ---------- nápověda ----------
   const hintBox = h('div', { class: 'hint-area' });
   let hintTimer = null;
+  // Stanoviště, která potřebují internet, mají i písemnou stopu. Ukáže se s nápovědou, bez sítě hned.
+  const stopa = () => (station.stopa ? h('div', { class: 'box dashed' }, h('h4', null, 'Nejde internet? Písemná stopa'), h('p', null, station.stopa)) : null);
+  const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
   function renderHint() {
     clearInterval(hintTimer);
     const started = ctx.hintAt;
     if (ctx.hintUsed) {
-      hintBox.replaceChildren(h('div', { class: 'box fill' }, h('h4', null, 'Nápověda'), h('p', null, station.hint)));
+      hintBox.replaceChildren(...[h('div', { class: 'box fill' }, h('h4', null, 'Nápověda'), h('p', null, station.hint)), stopa()].filter(Boolean));
       return;
     }
     if (!started) {
       hintBox.replaceChildren(h('button', {
         type: 'button', class: 'btn wide', onclick: () => { ctx.hintAt = Date.now(); ctx.onHintStart(ctx.hintAt); renderHint(); },
       }, 'Nápověda'),
-      h('p', { class: 'small muted' }, `Nápověda se ukáže až za ${HINT} sekund. Zkuste to mezitím sami.`));
+      h('p', { class: 'small muted' }, `Nápověda se ukáže až za ${HINT} sekund. Zkuste to mezitím sami.`), ...[offline() ? stopa() : null].filter(Boolean));
       return;
     }
     const count = h('b', { class: 'num' });
