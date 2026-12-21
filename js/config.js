@@ -11,7 +11,7 @@ export const CONFIG = {
   // Microsoft 365 (Entra ID). Stejná registrace jako Inventura – jen v ní přidej adresy přesměrování
   // (postup v README.md). clientId: 'DOPLNIT' = hra běží jen v tabletech, bez SharePointu.
   msal: {
-    clientId: 'd4b0e9c0-e0c7-4f3e-bd19-bcd657f49bc3',
+    clientId: 'b982d650-6c8e-41b0-9453-b679890e60d4',
     tenantId: '250cc053-db88-43ef-9b49-f32166589a36',
   },
 
