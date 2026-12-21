@@ -1,8 +1,8 @@
 // Obrazovka úkolu na stanovišti: zadání podle varianty, pole pro odpověď, nápověda s odpočtem, odeslání.
 
 import { h, rolnicka } from '../ui.js';
-import { TYPE_LABEL, MSG, fieldsOf, checkAnswers, isPart, stripBrackets } from '../game.js';
-import { CONFIG } from '../config.js';
+import { TYPE_LABEL, MSG, fieldsOf, checkAnswers, isPart, stripBrackets, sampleAnswers } from '../game.js';
+import { hintSeconds } from '../config.js';
 
 // ctx: { station, variant, trida, draft, attempts, hintAt, hintUsed, step, total,
 //        onDraft(answers), onAttempt(ok, answers) → Promise, onHintStart(), onHintShown(), addTimer(id) }
@@ -10,6 +10,7 @@ export function taskView(ctx) {
   const { station, variant, trida } = ctx;
   const v = station.variants[variant];
   const fields = fieldsOf(station, variant, trida);
+  const HINT = hintSeconds();
   const answers = { ...(ctx.draft || {}) };
   const marks = {};
   let attempts = ctx.attempts || 0;
@@ -86,16 +87,16 @@ export function taskView(ctx) {
       hintBox.replaceChildren(h('button', {
         type: 'button', class: 'btn wide', onclick: () => { ctx.hintAt = Date.now(); ctx.onHintStart(ctx.hintAt); renderHint(); },
       }, 'Nápověda'),
-      h('p', { class: 'small muted' }, `Nápověda se ukáže až za ${CONFIG.hintSeconds} sekund. Zkuste to mezitím sami.`));
+      h('p', { class: 'small muted' }, `Nápověda se ukáže až za ${HINT} sekund. Zkuste to mezitím sami.`));
       return;
     }
     const count = h('b', { class: 'num' });
     const ring = h('span', { class: 'count-ring', 'aria-hidden': 'true' });
     hintBox.replaceChildren(h('div', { class: 'box dashed hint-wait' }, ring, h('div', null, h('div', null, 'Nápověda za ', count), h('small', { class: 'muted' }, 'Mezitím ještě jednou projděte plakát.'))));
     const tick = () => {
-      const left = Math.max(0, CONFIG.hintSeconds - Math.floor((Date.now() - started) / 1000));
+      const left = Math.max(0, HINT - Math.floor((Date.now() - started) / 1000));
       count.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-      ring.style.setProperty('--p', String(1 - left / CONFIG.hintSeconds));
+      ring.style.setProperty('--p', String(1 - left / HINT));
       if (left <= 0) { clearInterval(hintTimer); ctx.hintUsed = true; ctx.onHintShown(); renderHint(); }
     };
     tick();
@@ -140,12 +141,28 @@ export function taskView(ctx) {
       h('h4', null, `Zdroj ${i + 1}`), h('b', null, s.name), h('p', { class: 'quote' }, `„${s.says}“`))))
     : null;
 
+  const images = station.images?.length
+    ? h('div', { class: ['photos', station.images.length > 1 ? 'two' : ''] }, station.images.map((im) => h('figure', null,
+      h('img', { src: im.src, alt: im.alt || 'Fotka', loading: 'eager' }),
+      im.credit ? h('figcaption', null, im.credit) : null)))
+    : null;
+
+  // testovací režim: vyplnit odpovědi a ukázat řešení
+  const testBox = ctx.test ? h('div', { class: 'box dashed testbox' },
+    h('h4', null, 'Test – jen v testovacím režimu'),
+    h('div', { class: 'btn-row' },
+      h('button', { type: 'button', class: 'btn small', onclick: () => ctx.fill(sampleAnswers(fields)) }, 'Vyplnit správně'),
+      h('button', { type: 'button', class: 'btn small', onclick: () => ctx.fill(sampleAnswers(fields, { wrong: true })) }, 'Vyplnit špatně')),
+    h('p', { class: 'small' }, h('b', null, 'Řešení: '), station.teacherNote)) : null;
+
   return h('div', { class: 'task' },
     h('div', { class: 'eyebrow' }, `${station.place} – ${TYPE_LABEL[station.type] || ''}`),
     h('h1', { class: 'title' }, station.title),
     h('p', { class: 'sub' }, `Stanoviště ${ctx.step} z ${ctx.total} – varianta ${variant}. Kdo drží tablet, čte nahlas.`),
     h('hr', { class: 'rule' }),
     intro ? rolnicka(intro) : null,
+    images,
+    testBox,
     station.media ? h('a', { class: 'btn wide media', href: station.media.url, target: '_blank', rel: 'noopener' }, h('span', { class: 'play', 'aria-hidden': 'true' }), station.media.label) : null,
     sources,
     h('div', { class: 'questions' }, fieldEls),

@@ -49,6 +49,29 @@ export function msalConfigured() {
   return !!id && id !== 'DOPLNIT' && !new URLSearchParams(location.search).has('lokalne');
 }
 
+// Testovací režim: adresa s ?test=1 (vypnutí ?test=0). Data jen v tomto prohlížeči, místo SharePointu
+// testovací náhrada, kterou sdílí všechny karty (tablet i centrála). Ostrá data se nemíchají s testem.
+let testFlag = null;
+export function isTest() {
+  if (testFlag !== null) return testFlag;
+  if (typeof location === 'undefined') return (testFlag = false);
+  const p = new URLSearchParams(location.search).get('test');
+  try {
+    if (p === '1') localStorage.setItem('rolnicka-test-mode', '1');
+    if (p === '0') localStorage.removeItem('rolnicka-test-mode');
+    testFlag = localStorage.getItem('rolnicka-test-mode') === '1';
+  } catch { testFlag = p === '1'; }
+  return testFlag;
+}
+
+export function hintSeconds() {
+  if (isTest()) {
+    try { if (localStorage.getItem('rolnicka-test-longhint') === '1') return CONFIG.hintSeconds; } catch { /* nic */ }
+    return 5;
+  }
+  return CONFIG.hintSeconds;
+}
+
 // Adresa složky aplikace, např. https://tadeasfirich.github.io/projekt-rolnicka/
 export function appBase() {
   return location.origin + location.pathname.replace(/[^/]*$/, '');

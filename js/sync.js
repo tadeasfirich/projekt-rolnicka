@@ -14,7 +14,7 @@ export const net = {
 };
 function emit() { for (const fn of net.listeners) { try { fn(); } catch { /* nic */ } } }
 export function onNet(fn) { net.listeners.add(fn); }
-export function markOk() { const was = net.offline; net.offline = false; net.lastOk = Date.now(); if (was) emit(); }
+export function markOk() { const was = net.offline || !!net.error; net.offline = false; net.error = ''; net.lastOk = Date.now(); if (was) emit(); }
 export function markFail(e) {
   const was = net.offline;
   net.offline = !!e?.offline;
@@ -45,7 +45,7 @@ export async function flush(resolveHra) {
   flushing = true;
   try {
     const items = (await store.queueAll()).sort((a, b) => a.id - b.id);
-    if (!items.length) { net.error = ''; return; }
+    if (!items.length) return;
     net.sending = true; emit();
     for (const it of items) {
       const fields = { ...it.fields };
@@ -78,10 +78,11 @@ export function pill(onExplain) {
   const render = () => {
     let cls = 'pill', mk = 'ok', text = 'Uloženo';
     if (!auth.enabled) { mk = 'opt'; text = 'Jen v tabletu'; }
+    else if (auth.test && net.offline) { cls += ' warn'; mk = 'wait'; text = net.pending ? `Test bez sítě – čeká ${net.pending}` : 'Test bez sítě'; }
     else if (!auth.account || auth.needsLogin) { cls += ' warn'; mk = 'bad'; text = net.pending ? `Nepřihlášeno – čeká ${net.pending}` : 'Nepřihlášeno'; }
     else if (net.offline && net.pending) { cls += ' warn'; mk = 'wait'; text = `Bez sítě – čeká ${net.pending}`; }
     else if (net.offline) { cls += ' warn'; mk = 'wait'; text = 'Bez sítě'; }
-    else if (net.error && net.pending) { cls += ' warn'; mk = 'bad'; text = 'Chyba ukládání'; }
+    else if (net.error) { cls += ' warn'; mk = 'bad'; text = net.pending ? `Chyba ukládání – čeká ${net.pending}` : 'Chyba spojení'; }
     else if (net.pending || net.sending) { mk = 'wait'; text = 'Ukládám…'; }
     el.className = cls;
     el.replaceChildren(h('span', { class: `mark ${mk}`, 'aria-hidden': 'true' }), text);
@@ -93,10 +94,11 @@ export function pill(onExplain) {
 }
 
 export function explain() {
+  if (auth.test) return `Testovací režim: místo SharePointu je náhrada v tomto prohlížeči (sdílí ji všechny karty).${net.offline ? ' Teď je zapnutý simulovaný výpadek sítě.' : ''}${net.pending ? ` Ve frontě čeká ${net.pending} záznamů.` : ''}`;
   if (!auth.enabled) return 'Aplikace nemá vyplněné přihlášení k Microsoftu (js/config.js). Hra jede jen v tabletu, svolání udělejte hlasem.';
   if (!auth.account || auth.needsLogin) return `Tablet není přihlášený k SharePointu. Hra jede dál a všechno se ukládá v tabletu. Učitel ho přihlásí PINem ve správě tabletu.${net.pending ? ` Čeká ${net.pending} záznamů.` : ''}`;
   if (net.offline) return `Tablet teď nemá síť. Nevadí – hraje se dál a odpovědi se odešlou, až se síť vrátí.${net.pending ? ` Čeká ${net.pending} záznamů.` : ''}`;
-  if (net.error && net.pending) return `Uložení do SharePointu se nepovedlo: ${net.error}. Zkouším to znovu, hra jede dál.`;
+  if (net.error) return `SharePoint teď nefunguje: ${net.error}. Zkouším to znovu, hra jede dál a všechno je uložené v tabletu. Svolání udělejte hlasem.`;
   if (net.pending) return `Odesílám ${net.pending} záznamů do SharePointu.`;
   return 'Všechno je uložené v tabletu i v SharePointu.';
 }

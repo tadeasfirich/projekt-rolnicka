@@ -1,6 +1,8 @@
 // Centrála učitele: svolání, rozšifrování, přehled týmů, záchranné karty, finále na projektor, nová hra.
 
-import { CONFIG } from './config.js';
+import { CONFIG, isTest } from './config.js';
+import { resetTestBackend } from './testsp.js';
+const TEST = isTest();
 import * as store from './store.js';
 import { h, mount, toast, modal, confirmDialog, pinDialog, downloadBlob } from './ui.js';
 import { loadContent } from './content.js';
@@ -52,10 +54,10 @@ async function main() {
       h('span', { class: 'brand-mark big', 'aria-hidden': 'true' }, h('i')),
       h('div', { class: 'eyebrow' }, CONFIG.schoolName),
       h('h1', { class: 'title' }, 'Centrála mise'),
-      h('p', { class: 'sub' }, 'Jen pro učitele. Přihlaste se školním účtem, nebo zadejte PIN.'),
+      h('p', { class: 'sub' }, TEST ? `Testovací režim – PIN je ${CONFIG.pin}.` : 'Jen pro učitele. Přihlaste se školním účtem, nebo zadejte PIN.'),
       h('hr', { class: 'rule' }),
       h('div', { class: 'btn-col' },
-        auth.enabled ? h('button', { class: 'btn primary wide xl', onclick: () => login() }, h('span', { class: 'ms-logo', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')), 'Přihlásit přes Microsoft') : null,
+        auth.enabled && !TEST ? h('button', { class: 'btn primary wide xl', onclick: () => login() }, h('span', { class: 'ms-logo', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')), 'Přihlásit přes Microsoft') : null,
         h('button', { class: 'btn wide', onclick: async () => { if (await pinDialog(CONFIG.pin)) { try { sessionStorage.setItem('rolnicka-centrala', '1'); } catch { /* nic */ } start(); } } }, 'Zadat PIN')))));
     return;
   }
@@ -83,6 +85,10 @@ function buildShell() {
     h('header', { class: 'topbar' },
       h('div', { class: 'brand' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, h('i')), h('span', null, h('b', null, 'Centrála'), els.ctx = h('small'))),
       h('span', { class: 'spacer' }), els.clock, els.pill, els.acct),
+    TEST ? h('div', { class: 'testbar' }, h('div', { class: 'testbar-in wide' },
+      h('span', { class: 'mark wait', 'aria-hidden': 'true' }),
+      h('span', { class: 'grow' }, h('b', null, 'Testovací režim'), ' – místo SharePointu náhrada v tomto prohlížeči. Tablet otevřete v další kartě: '),
+      h('a', { class: 'btn small', href: './?test=1', target: '_blank' }, 'Otevřít tablet'))) : null,
     h('div', { class: 'command-wrap' }, els.bar),
     h('div', { class: 'tabs-wrap' }, els.tabs),
     els.main));
@@ -330,7 +336,33 @@ function viewPrep() {
         h('a', { class: 'btn', href: 'qr.html', target: '_blank' }, 'QR kódy k tisku'),
         h('a', { class: 'btn', href: './', target: '_blank' }, 'Otevřít tablet'),
         auth.account ? h('button', { class: 'btn', onclick: makeLists }, 'Založit seznamy v SharePointu') : null)),
-    h('p', { class: 'small muted' }, `SharePoint: ${CONFIG.sharepoint.hostname}${CONFIG.sharepoint.sitePath}; seznamy ${CONFIG.sharepoint.lists.odpovedi} a ${CONFIG.sharepoint.lists.stav}.`));
+    TEST ? h('div', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, 'Testovací nástroje')),
+      h('p', { class: 'small muted' }, 'Bez skutečných tabletů: připíše týmům náhodně hotová stanoviště s dílky, ať jde vyzkoušet přehled, svolání i tabule slov.'),
+      h('div', { class: 'btn-row' },
+        h('button', { class: 'btn', disabled: !S.hra || undefined, onclick: simulateTeams }, 'Simulovat postup týmů'),
+        h('button', { class: 'btn ghost', onclick: async () => { if (await confirmDialog('Vynulovat testovací centrálu?', 'Smaže testovací hry a odpovědi v tomto prohlížeči.', 'Vynulovat')) { await store.wipeAll(); resetTestBackend(); location.reload(); } } }, 'Vynulovat test'),
+        h('a', { class: 'btn ghost', href: 'centrala.html?test=0' }, 'Ukončit testovací režim'))) : null,
+    TEST ? null : h('p', { class: 'small muted' }, `SharePoint: ${CONFIG.sharepoint.hostname}${CONFIG.sharepoint.sitePath}; seznamy ${CONFIG.sharepoint.lists.odpovedi} a ${CONFIG.sharepoint.lists.stav}.`));
+}
+
+async function simulateTeams() {
+  const c = cls();
+  const bt = byTeam();
+  for (let team = 1; team <= c.teams; team++) {
+    const r = route(team, C.ids);
+    const have = (bt[team] || []).length;
+    const target = Math.min(r.length, have + 1 + Math.floor(Math.random() * 3));
+    const pieces = splitWord(c.cipherWords[team - 1] || '', C.ids.length);
+    for (let k = have; k < target; k++) {
+      await sp.addAnswer({
+        Title: `${S.hra} – tým ${team} – ${r[k]}`, Trida: String(c.id), Hra: S.hra, Tym: team, Stanoviste: r[k], Varianta: variantOf(team),
+        Spravne: 'ano', Odpovedi: JSON.stringify([{ otazka: 'Testovací otázka', odpoved: `Simulovaná odpověď týmu ${team}`, volna: true }]),
+        Dilek: pieces[k] || '', Napoveda: Math.random() < 0.3 ? 'ano' : 'ne', Pokusy: 1, Cas: new Date(Date.now() + team * 10 + k).toISOString(),
+      });
+    }
+  }
+  toast('Týmy se posunuly. Přehled se obnoví do pár sekund.');
+  S.tab = 'prehled'; save();
 }
 
 async function newGame() {

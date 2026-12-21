@@ -1,14 +1,19 @@
 // Přihlášení (MSAL) a SharePoint seznamy přes Microsoft Graph.
 // Všechno je „nejlepší snaha“: když něco selže, hra jede dál v tabletu a jen se to zkusí znovu.
 
-import { CONFIG, msalConfigured, appBase } from './config.js';
+import { CONFIG, msalConfigured, appBase, isTest } from './config.js';
+import { testSp } from './testsp.js';
+
+const TEST = isTest();
+const TEST_ACCOUNT = { username: 'test@rolnicka.local', name: 'Testovací účet' };
 
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 let msal = null, pca = null, account = null;
 let loadError = null;
 
 export const auth = {
-  get enabled() { return msalConfigured(); },
+  get enabled() { return TEST || msalConfigured(); },
+  get test() { return TEST; },
   get account() { return account; },
   get email() { return (account?.username || '').toLowerCase(); },
   get name() { return account?.name || account?.username || ''; },
@@ -40,6 +45,7 @@ async function loadMsal() {
 
 // Spustit hned po načtení stránky. Vrací účet nebo null; nikdy nevyhodí chybu.
 export async function initAuth() {
+  if (TEST) { account = TEST_ACCOUNT; return account; }
   if (!auth.enabled) return null;
   try {
     const p = await loadMsal();
@@ -55,17 +61,20 @@ export async function initAuth() {
 }
 
 export async function login(extraScopes = []) {
+  if (TEST) { account = TEST_ACCOUNT; return; }
   const p = await loadMsal();
   await p.loginRedirect({ scopes: [...CONFIG.scopes, ...extraScopes], prompt: 'select_account' });
 }
 
 export async function logout() {
+  if (TEST) return;
   const p = await loadMsal();
   await p.logoutRedirect({ account, postLogoutRedirectUri: redirectUri() });
 }
 
 // Tichý token. Nikdy nepřesměrovává sám od sebe (to by tabletu uprostřed hry zmizela obrazovka).
 export async function token(scopes = CONFIG.scopes) {
+  if (TEST) return 'test';
   if (!account) { const e = new Error('Nepřihlášeno'); e.code = 'login'; throw e; }
   const p = await loadMsal();
   try {
@@ -77,7 +86,10 @@ export async function token(scopes = CONFIG.scopes) {
       auth.needsLogin = true;
       const err = new Error('Přihlášení vypršelo'); err.code = 'login'; throw err;
     }
-    const err = new Error('Bez připojení'); err.offline = true; throw err;
+    // bez sítě, nebo jiná chyba přihlášení (např. chybí adresa přesměrování v Entra ID)
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const err = new Error(offline ? 'Bez připojení' : `Přihlášení k Microsoftu selhalo (${e.errorCode || e.message})`);
+    err.offline = offline; throw err;
   }
 }
 
@@ -189,7 +201,7 @@ export function stavFields(s) {
   };
 }
 
-export const sp = {
+const realSp = {
   // jeden malý dotaz na jeden řádek – tablety ho volají každé 3 s
   async getGame(itemId) {
     const sid = await site(); const lid = await listId('stav');
@@ -264,3 +276,5 @@ export const sp = {
     return created;
   },
 };
+
+export const sp = TEST ? testSp : realSp;

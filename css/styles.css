@@ -558,3 +558,41 @@ body.projector .content.wide, body.projector .command, body.projector .tabs-wrap
 .place-reveal p { font-size: clamp(24px, 3vw, 40px); line-height: 1.3; margin: 0; font-weight: 700; }
 @media (max-width: 560px) { .command-wrap { top: 0; position: static; } }
 .overlay { z-index: 90; } /* okna učitele musí jít i nad svolávací obrazovku */
+
+/* ---------- testovací režim ---------- */
+.testbar { background: var(--fill); border-bottom: 1.5px dashed var(--kobalt); }
+.testbar-in { max-width: 860px; margin: 0 auto; padding: 8px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 15px; }
+.testbar-in.wide { max-width: 1100px; }
+.testbox { border-color: var(--kobalt); }
+.testbox h4 { margin-bottom: 8px; }
+.preview-grid { display: grid; gap: 0; }
+.preview-row { display: flex; align-items: center; gap: 8px; min-height: 50px; border-bottom: 1px solid var(--line-soft); padding: 4px 0; }
+.preview-row b { font-size: 16px; }
+.preview-nav { min-height: 44px; }
+.linkish-strong { background: none; border: 0; cursor: pointer; font-size: 16px; padding: 0; }
+.tag { display: inline-flex; align-items: center; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--kobalt); border: 1px solid var(--kobalt); border-radius: var(--r); padding: 1px 6px; white-space: nowrap; flex: none; }
+.option .tag { margin-left: auto; }
+ul.mini-list { display: grid; gap: 6px; }
+
+/* ---------- fotky v úkolu ---------- */
+.photos { display: grid; gap: 10px; }
+.photos.two { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.photos figure { margin: 0; border: 1.5px solid var(--ink); background: var(--ink); }
+.photos img { display: block; width: 100%; height: auto; }
+.photos figcaption { font-family: var(--mono); font-size: 11px; color: #b9c0ce; padding: 4px 8px; }
+
+/* ---------- fotky a videa v mini-akci ---------- */
+.media-ctl { display: grid; gap: 10px; margin-top: 12px; }
+.media-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.media-btns .btn { min-height: 56px; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.thumbs:empty { display: none; }
+.thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border: 1.5px solid var(--ink); background: var(--ink); display: block; }
+.gallery { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.media-status:empty { display: none; }
+.mini-text { font-size: 18px; margin: 10px 0 0; }
+.ico-cam { width: 22px; height: 16px; border: 2.5px solid currentColor; border-radius: 3px; position: relative; flex: none; }
+.ico-cam::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; border: 2px solid currentColor; box-sizing: border-box; }
+.ico-rec { width: 16px; height: 16px; border-radius: 50%; background: currentColor; flex: none; }
+.ico-gal { width: 20px; height: 16px; border: 2.5px solid currentColor; position: relative; flex: none; }
+.ico-gal::after { content: ""; position: absolute; left: 2px; bottom: 1px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 7px solid currentColor; }

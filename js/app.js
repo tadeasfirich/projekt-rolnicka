@@ -1,12 +1,14 @@
 // Tablet týmu: nastavení, rotace stanovišť, úkoly, dílky kódu, svolání a rozšifrování.
 
-import { CONFIG } from './config.js';
+import { CONFIG, isTest } from './config.js';
+import { testNet, patchActive, ensureTestGame, resetTestBackend } from './testsp.js';
 import * as store from './store.js';
 import { h, mount, toast, modal, ask, confirmDialog, pinDialog, rolnicka } from './ui.js';
 import { loadContent } from './content.js';
-import { route, variantOf, splitWord, teamWord, fieldsOf, describeAnswers, keyQuestionFor, MSG, TYPE_LABEL, dilky } from './game.js';
+import { route, variantOf, splitWord, teamWord, fieldsOf, describeAnswers, keyQuestionFor, MSG, TYPE_LABEL, dilky, wordCount } from './game.js';
+import { mediaControl, gallery } from './media.js';
 import { decrypt } from './caesar.js';
-import { initAuth, auth, login, logout, sp } from './graph.js';
+import { initAuth, auth, login, logout, sp, stavFields } from './graph.js';
 import { startQueue, flush, pill, explain, markOk, markFail, net } from './sync.js';
 import { taskView } from './views/ukol.js';
 import { openScanner, scannerSupported } from './scanner.js';
@@ -16,6 +18,8 @@ let S = null;       // stav tabletu (IndexedDB 'tablet')
 let remoteActive = null; // poslední známá aktivní hra v SharePointu (i když patří jiné třídě)
 let flash = null;   // jednorázová hláška na obrazovce „jděte na“
 let timers = [];
+let preview = null; // testovací náhled úkolu (neukládá se)
+const TEST = isTest();
 
 const root = document.getElementById('app');
 const els = {};
@@ -91,6 +95,10 @@ function buildShell() {
       h('div', { class: 'brand' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, h('i')), h('span', null, h('b', null, 'Mise ROLNIČKA'), els.who)),
       h('span', { class: 'spacer' }),
       els.pillArea),
+    TEST ? h('div', { class: 'testbar' }, h('div', { class: 'testbar-in' },
+      h('span', { class: 'mark wait', 'aria-hidden': 'true' }),
+      h('span', { class: 'grow' }, h('b', null, 'Testovací režim'), ` – data jen v tomto prohlížeči; PIN ${CONFIG.pin}`),
+      h('button', { class: 'btn small', onclick: openTestPanel }, 'Testovací panel'))) : null,
     els.banner,
     els.main,
     h('footer', { class: 'foot' }, h('button', { class: 'linkish', onclick: openAdmin }, 'Učitel – správa tabletu'))),
@@ -107,11 +115,13 @@ function renderPillArea() {
 function clearTimers() { timers.forEach(clearInterval); timers = []; }
 
 // ---------- vykreslení ----------
-function render() {
+function render({ keepScroll = false } = {}) {
   clearTimers();
+  const y = window.scrollY;
   const c = cls();
   els.who.textContent = S.tym ? `Tým ${S.tym} – ${c?.label || `Třída ${S.trida}`}` : 'Tablet není nastavený';
   renderBanner();
+  if (preview) { mount(els.main, viewPreview()); window.scrollTo(0, keepScroll ? y : 0); return; }
   if (!S.tym || !c) { mount(els.main, viewSetupNeeded()); return; }
   let view;
   if (S.stage === 'intro') view = viewIntro();
@@ -120,7 +130,7 @@ function render() {
   else if (!nextStation()) view = viewFinal();
   else view = viewGo();
   mount(els.main, view);
-  window.scrollTo(0, 0);
+  window.scrollTo(0, keepScroll ? y : 0);
 }
 
 function slots({ big = false } = {}) {
@@ -140,7 +150,10 @@ function viewSetupNeeded() {
     h('h1', { class: 'title' }, 'Tablet není nastavený'),
     h('p', { class: 'sub' }, 'Učitel vybere třídu a číslo týmu. Pak se tablet zamkne a hra může začít.'),
     h('hr', { class: 'rule' }),
-    h('button', { class: 'btn primary wide xl', onclick: startSetup }, 'Nastavit tablet (učitel)'));
+    h('button', { class: 'btn primary wide xl', onclick: startSetup }, 'Nastavit tablet (učitel)'),
+    TEST
+      ? h('button', { class: 'btn wide', onclick: openTestPanel }, 'Testovací panel – náhled všech úkolů')
+      : h('a', { class: 'btn ghost wide', href: './?test=1' }, 'Vyzkoušet v testovacím režimu'));
 }
 
 function viewIntro() {
@@ -195,6 +208,8 @@ function viewTask() {
     station: st, variant: variant(), trida: S.trida,
     draft: S.drafts[id], attempts: S.attempts[id] || 0, hintAt: S.hintAt[id] || null, hintUsed: !!S.hintUsed[id],
     step: S.order.length + 1, total: C.ids.length,
+    test: TEST,
+    fill: async (a) => { S.drafts[id] = a; await save(); render({ keepScroll: true }); },
     addTimer: (t) => timers.push(t),
     onDraft: async (a) => { S.drafts[id] = a; await save(); },
     onHintStart: async (ts) => { S.hintAt[id] = ts; await save(); },
@@ -208,6 +223,48 @@ function viewTask() {
   });
 }
 
+const MINI_LABEL = { foto: 'Foto', video: 'Video', text: 'Napsat', akce: 'Akce' };
+
+function miniBox(st, id, mini) {
+  const box = h('div', { class: 'box' }, h('h4', null, 'Mini-akce – vyberte si jednu'));
+  const options = h('div', { class: 'options' }, st.miniAkce.map((m, i) => h('button', {
+    type: 'button', class: 'option', role: 'radio', 'aria-checked': String(mini.choice === i), disabled: mini.done || undefined,
+    onclick: async () => { S.mini[id] = { ...S.mini[id], choice: i }; await save(); render({ keepScroll: true }); },
+  }, h('span', { class: 'radio', 'aria-hidden': 'true' }), h('span', { class: 'grow' }, m.text), h('span', { class: 'tag' }, MINI_LABEL[m.type] || ''))));
+  box.append(options);
+  if (mini.choice === undefined) return box;
+  const m = st.miniAkce[mini.choice];
+  const prefix = `${S.setupAt}|${id}|${mini.choice}|`;
+  const finish = async (extra = {}) => { S.mini[id] = { ...S.mini[id], ...extra, done: true }; await save(); render({ keepScroll: true }); };
+
+  if (mini.done) {
+    if (m.type === 'foto' || m.type === 'video') box.append(mediaControl({ type: m.type, prefix, disabled: true }));
+    if (m.type === 'text' && mini.text) box.append(h('p', { class: 'mini-text' }, `„${mini.text}“`));
+    box.append(h('p', { class: 'done-line' }, h('span', { class: 'mark ok', 'aria-hidden': 'true' }), mini.skipped ? 'Mini-akce hotová (bez fotky).' : 'Mini-akce hotová.'));
+    return box;
+  }
+  if (m.type === 'foto' || m.type === 'video') {
+    const done = h('button', { class: 'btn primary wide', disabled: true, onclick: () => finish() }, 'Hotovo');
+    const note = h('p', { class: 'small muted' }, m.type === 'video' ? 'Hotovo půjde, až bude video v tabletu.' : 'Hotovo půjde, až bude fotka v tabletu.');
+    box.append(
+      mediaControl({ type: m.type, prefix, onChange: (n) => { done.disabled = !n; note.hidden = !!n; } }),
+      done, note,
+      h('button', { class: 'linkish', onclick: () => finish({ skipped: true }) }, m.type === 'video' ? 'Video nejde natočit? Pokračovat bez videa' : 'Fotoaparát nejde? Pokračovat bez fotky'));
+    box.append(h('p', { class: 'small muted' }, 'Fotky a videa zůstávají jen v tomto tabletu.'));
+  } else if (m.type === 'text') {
+    const ta = h('textarea', { rows: 3, placeholder: 'Napište sem aspoň dvě slova.' });
+    ta.value = mini.text || '';
+    const err = h('p', { class: 'form-err', hidden: true }, 'Napište aspoň dvě slova.');
+    ta.addEventListener('input', () => { err.hidden = true; S.mini[id] = { ...S.mini[id], text: ta.value }; save(); });
+    box.append(ta, err, h('button', {
+      class: 'btn primary wide', onclick: () => { if (wordCount(ta.value) < 2) { err.hidden = false; return; } finish({ text: ta.value }); },
+    }, 'Hotovo'));
+  } else {
+    box.append(h('button', { class: 'btn primary wide', onclick: () => finish() }, 'Hotovo'));
+  }
+  return box;
+}
+
 function viewReward() {
   const id = S.current;
   const st = C.byId[id];
@@ -218,20 +275,7 @@ function viewReward() {
   const next = nextStation();
   const wrap = h('div', { class: 'stack' });
 
-  const miniEl = h('div', { class: 'box' }, h('h4', null, 'Mini-akce – vyberte si jednu'));
-  const choose = h('div', { class: 'options' }, st.miniAkce.map((t, i) => h('button', {
-    type: 'button', class: 'option', role: 'radio', 'aria-checked': String(mini.choice === i), disabled: mini.done || undefined,
-    onclick: async () => { S.mini[id] = { ...mini, choice: i }; await save(); render(); },
-  }, h('span', { class: 'radio', 'aria-hidden': 'true' }), h('span', null, t))));
-  miniEl.append(choose);
-  if (mini.choice !== undefined && !mini.done) {
-    const ta = h('textarea', { rows: 2, placeholder: 'Sem můžete napsat (nepovinné). Fotky a videa točte fotoaparátem tabletu.' });
-    ta.value = mini.text || '';
-    ta.addEventListener('input', () => { S.mini[id] = { ...S.mini[id], text: ta.value }; save(); });
-    miniEl.append(ta, h('button', { class: 'btn primary wide', onclick: async () => { S.mini[id] = { ...S.mini[id], done: true }; await save(); render(); } }, 'Hotovo'));
-  } else if (mini.done) {
-    miniEl.append(h('p', { class: 'done-line' }, h('span', { class: 'mark ok', 'aria-hidden': 'true' }), 'Mini-akce hotová.'));
-  }
+  const miniEl = miniBox(st, id, mini);
 
   const add = (...nodes) => wrap.append(...nodes.filter(Boolean));
   add(
@@ -268,6 +312,8 @@ function viewReward() {
 
 function viewFinal() {
   const c = cls();
+  const galleryBox = h('div');
+  gallery(`${S.setupAt}|`).then((g) => { if (g) galleryBox.replaceChildren(h('div', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, 'Vaše fotky a videa')), g)); });
   const word = teamWord(c, S.tym);
   return h('div', { class: 'stack' },
     h('div', null,
@@ -279,7 +325,8 @@ function viewFinal() {
       h('div', { class: 'eyebrow' }, 'Vaše zašifrované slovo'),
       h('div', { class: 'word' }, word),
       h('div', { class: 'word-pos' }, `Ve větě patří na ${S.tym}. místo (z ${c.words.length})`)),
-    slots());
+    slots(),
+    galleryBox);
 }
 
 // ---------- banner: nová hra ----------
@@ -437,7 +484,8 @@ function setupDialog(pre = {}) {
             S.gameId = remoteActive && remoteActive.trida === trida ? remoteActive.hra : `local-${trida}-${Date.now().toString(36)}`;
             if (remoteActive && remoteActive.hra === S.gameId) S.remote = remoteActive;
             S.ackRecall = S.remote?.svolaniId || '';
-            if (keep.gameId && keep.gameId !== S.gameId) await store.set(`archiv-${keep.gameId}-${Date.now()}`, keep);
+            if (keep.gameId) await store.set(`archiv-${keep.gameId}-${Date.now()}`, keep);
+            if (keep.setupAt) await store.mediaDel(`${keep.setupAt}|`); // fotky předchozího týmu z tabletu pryč
             await save();
             close(); render(); renderOverlay(); pollNow();
             toast(`Tablet je nastavený: tým ${tym}, ${C.classes[trida].label}.`);
@@ -592,6 +640,118 @@ async function applyRow(row) {
   }
   if (JSON.stringify(S.remote) !== before || ackChanged) await save();
   renderOverlay();
+}
+
+// ---------- testovací režim ----------
+let previewTrida = null;
+
+function openTestPanel() {
+  if (!TEST) return;
+  previewTrida = previewTrida || S.trida || C.classIds[0];
+  modal((close) => {
+    const body = h('div', { class: 'stack-s' });
+    const draw = () => {
+      const ready = !!(S.tym && cls());
+      const st = S.remote && S.remote.hra === S.gameId ? S.remote : null;
+      const remoteAct = async (fields, msg) => {
+        if (!ready) return;
+        ensureTestGame(S.trida, stavFields);
+        if (!patchActive(fields)) { toast('Testovací hra neexistuje.'); return; }
+        toast(msg); close(); pollNow();
+      };
+      mount(body,
+        h('h2', { class: 'dlg-title' }, 'Testovací panel'),
+        h('p', { class: 'dlg-text' }, 'Vše tady funguje bez SharePointu. Centrálu otevřete v další kartě stejného prohlížeče – svolání a rozšifrování z ní dorazí i sem.'),
+
+        h('div', { class: 'section-head' }, h('h2', null, 'Náhled úkolů')),
+        h('p', { class: 'small muted' }, 'Projděte libovolné stanoviště a variantu. Nic se neukládá do hry týmu.'),
+        h('div', { class: 'seg' }, C.classIds.map((cid) => h('button', { type: 'button', 'aria-pressed': String(cid === previewTrida), onclick: () => { previewTrida = cid; draw(); } }, C.classes[cid].label))),
+        h('div', { class: 'preview-grid' }, C.stations.map((x) => h('div', { class: 'preview-row' },
+          h('span', { class: 'grow' }, h('b', null, x.title), h('small', { class: 'muted' }, ` – ${x.place}`)),
+          ['A', 'B'].map((v) => h('button', { class: 'btn small', onclick: () => { preview = { id: x.id, variant: v, trida: previewTrida }; close(); render(); } }, v))))),
+
+        h('div', { class: 'section-head' }, h('h2', null, 'Hra tohoto tabletu')),
+        ready
+          ? h('div', { class: 'stack-s' },
+            h('p', { class: 'small' }, `Tým ${S.tym}, ${cls().label}, varianta ${variant()}. Ťuknutím „Naskenovat“ zkusíte i špatné stanoviště.`),
+            h('div', { class: 'preview-grid' }, myRoute().map((sid, i) => h('div', { class: 'preview-row' },
+              h('span', { class: `mark ${S.done[sid] ? 'ok' : sid === nextStation() ? 'wait' : 'opt'}`, 'aria-hidden': 'true' }),
+              h('span', { class: 'grow' }, `${i + 1}. ${C.byId[sid].title}`),
+              h('button', { class: 'btn small', onclick: () => { close(); preview = null; handleScan(sid); } }, 'Naskenovat')))),
+            h('div', { class: 'btn-row' },
+              h('button', { class: 'btn small', onclick: () => { close(); preview = null; setupDialog(); } }, 'Změnit tým / třídu')))
+          : h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', onclick: () => { close(); preview = null; setupDialog(); } }, 'Nastavit tým (bez PINu)')),
+
+        h('div', { class: 'section-head' }, h('h2', null, 'Centrála a síť')),
+        h('div', { class: 'btn-row' },
+          h('a', { class: 'btn small', href: 'centrala.html?test=1', target: '_blank' }, 'Otevřít centrálu'),
+          st && ['svolani', 'finale'].includes(st.faze)
+            ? h('button', { class: 'btn small', disabled: !ready || undefined, onclick: () => remoteAct({ Faze: 'hra' }, 'Svolání zrušeno.') }, 'Zrušit svolání')
+            : h('button', { class: 'btn small', disabled: !ready || undefined, onclick: () => remoteAct({ Faze: 'svolani', SvolaniId: Date.now().toString(36) }, 'Svolávám… do pár sekund.') }, 'Svolat'),
+          st?.rozsifrovano
+            ? h('button', { class: 'btn small', disabled: !ready || undefined, onclick: () => remoteAct({ Rozsifrovano: 'ne' }, 'Zase zašifrováno.') }, 'Zase zašifrovat')
+            : h('button', { class: 'btn small dashed-btn', disabled: !ready || undefined, onclick: () => remoteAct({ Rozsifrovano: 'ano' }, 'Rozšifrovávám… do pár sekund.') }, 'Rozšifrovat')),
+        h('label', { class: 'check' }, h('input', {
+          type: 'checkbox', checked: testNet.offline || undefined,
+          onchange: (e) => { testNet.offline = e.target.checked; pollNow(); flush(() => S.gameId); },
+        }), 'Simulovat výpadek sítě'),
+        h('label', { class: 'check' }, h('input', {
+          type: 'checkbox', checked: localStorage.getItem('rolnicka-test-longhint') === '1' || undefined,
+          onchange: (e) => { if (e.target.checked) localStorage.setItem('rolnicka-test-longhint', '1'); else localStorage.removeItem('rolnicka-test-longhint'); render({ keepScroll: true }); },
+        }), `Nápověda až po ${CONFIG.hintSeconds} s jako ve hře (jinak 5 s)`),
+
+        h('div', { class: 'section-head' }, h('h2', null, 'Konec testu')),
+        h('div', { class: 'btn-row' },
+          h('button', {
+            class: 'btn small', onclick: async () => {
+              if (!(await confirmDialog('Vynulovat test?', 'Smaže testovací postup, fotky i testovací centrálu v tomto prohlížeči.', 'Vynulovat'))) return;
+              await store.wipeAll(); resetTestBackend(); location.href = './?test=1';
+            },
+          }, 'Vynulovat test'),
+          h('a', { class: 'btn small ghost', href: './?test=0' }, 'Ukončit testovací režim')),
+        h('button', { class: 'btn ghost wide', onclick: () => close() }, 'Zavřít'));
+    };
+    draw();
+    return body;
+  }, { wide: true });
+}
+
+function viewPreview() {
+  const p = preview;
+  const st = C.byId[p.id];
+  const idx = C.ids.indexOf(p.id);
+  const nextId = C.ids[(idx + 1) % C.ids.length];
+  const top = h('div', { class: 'btn-row preview-nav' },
+    h('button', { class: 'back linkish-strong', onclick: openTestPanel }, 'Testovací panel'),
+    h('span', { class: 'spacer' }),
+    h('span', { class: 'tag' }, `Náhled – ${C.classes[p.trida]?.label} – varianta ${p.variant}`));
+  if (p.result) {
+    const kq = keyQuestionFor(st, p.trida);
+    const after = st.type === 'video' ? st.variants[p.variant].step1.afterCorrect : null;
+    return h('div', { class: 'stack' }, top,
+      h('div', null, h('div', { class: 'eyebrow' }, `${st.place} – hotovo`), h('h1', { class: 'title' }, st.title), h('hr', { class: 'rule' })),
+      rolnicka(MSG.ok, after ? h('p', { class: 'voice-text' }, after) : null),
+      kq ? h('div', { class: 'box dashed' }, h('h4', null, 'Klíčové číslo'), h('p', { class: 'big-num num' }, String(kq.answer)), h('p', null, kq.note)) : null,
+      h('div', { class: 'box fill aunas' }, h('h4', null, 'A u nás? – Přečtěte nahlas'), h('p', { class: 'aunas-text' }, st.auNas)),
+      h('div', { class: 'box' }, h('h4', null, 'Mini-akce (v náhledu jen přehled)'),
+        h('ul', { class: 'mini-list' }, st.miniAkce.map((m) => h('li', null, m.text, ' ', h('span', { class: 'tag' }, MINI_LABEL[m.type]))))),
+      rolnicka(MSG.piece),
+      h('div', { class: 'btn-col' },
+        h('button', { class: 'btn primary wide xl', onclick: () => { preview = { id: nextId, variant: p.variant, trida: p.trida }; render(); } }, `Další v náhledu: ${C.byId[nextId].title}`),
+        h('button', { class: 'btn wide', onclick: () => { preview = { id: p.id, variant: p.variant === 'A' ? 'B' : 'A', trida: p.trida }; render(); } }, `Stejné stanoviště, varianta ${p.variant === 'A' ? 'B' : 'A'}`),
+        h('button', { class: 'btn ghost wide', onclick: () => { preview = null; render(); } }, 'Ukončit náhled')));
+  }
+  return h('div', { class: 'stack' }, top, taskView({
+    station: st, variant: p.variant, trida: p.trida,
+    draft: p.draft, attempts: p.attempts || 0, hintAt: p.hintAt || null, hintUsed: !!p.hintUsed,
+    step: idx + 1, total: C.ids.length, test: true,
+    fill: (a) => { p.draft = a; render({ keepScroll: true }); },
+    addTimer: (t) => timers.push(t),
+    onDraft: (a) => { p.draft = a; },
+    onHintStart: (ts) => { p.hintAt = ts; },
+    onHintShown: () => { p.hintUsed = true; },
+    onAttempt: async (ok, answers, attempts) => { p.draft = answers; p.attempts = attempts; if (ok) { p.result = true; render(); } },
+  }));
 }
 
 main();

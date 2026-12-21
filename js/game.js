@@ -32,8 +32,33 @@ export function normalizeStations(list) {
     for (const [k, v] of Object.entries(B)) {
       if (typeof v === 'string' && /stejn/i.test(v) && A[k] !== undefined && typeof A[k] !== 'string') B[k] = A[k];
     }
-    return { ...st, variants: { A, B } };
+    const miniAkce = (st.miniAkce || []).map((m) => (typeof m === 'string' ? { type: guessMiniType(m), text: m } : { type: m.type || guessMiniType(m.text), text: m.text }));
+    return { ...st, variants: { A, B }, miniAkce, images: st.images || [] };
   });
+}
+
+// typ mini-akce, když je v JSONu jen text: foto / video / text (napsat) / akce (jen odkliknout)
+export function guessMiniType(t) {
+  const x = norm(t);
+  if (/natoc|video/.test(x)) return 'video';
+  if (/vyfot|fotk|snimek obrazovky/.test(x)) return 'foto';
+  if (/napis|vymyslete|recenz|jedna veta/.test(x)) return 'text';
+  return 'akce';
+}
+
+// Testovací režim: správné a schválně špatné vyplnění úkolu
+export function sampleAnswers(fields, { wrong = false } = {}) {
+  const a = {};
+  for (const f of fields) {
+    if (f.kind === 'free') a[f.key] = 'Testovací odpověď týmu.';
+    else if (f.kind === 'choice') a[f.key] = wrong ? (f.correct + 1) % f.options.length : f.correct;
+    else if (f.kind === 'parts') {
+      const parts = f.statement.map((p, i) => (isPart(p) ? i : -1)).filter((i) => i >= 0);
+      a[f.key] = wrong ? parts.find((i) => i !== f.correct) : f.correct;
+    } else if (f.kind === 'keywords') a[f.key] = wrong ? 'nevím' : f.keywords[0];
+    else if (f.kind === 'number') a[f.key] = String(wrong ? f.correct + 1 : f.correct);
+  }
+  return a;
 }
 
 export function buildClass(cil, id) {

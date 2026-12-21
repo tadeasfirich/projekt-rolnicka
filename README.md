@@ -6,7 +6,24 @@ Webová aplikace (PWA) pro vánoční QR bojovku 7. ročníku. Šest týmů s ta
 - **Centrála učitele (notebook + projektor, mobil):** <https://tadeasfirich.github.io/projekt-rolnicka/centrala.html>
 - **QR kódy k tisku (A4):** <https://tadeasfirich.github.io/projekt-rolnicka/qr.html>
 
+- **Testovací režim (bez SharePointu):** <https://tadeasfirich.github.io/projekt-rolnicka/?test=1> a <https://tadeasfirich.github.io/projekt-rolnicka/centrala.html?test=1>
+
 Hra běží celá v tabletu (IndexedDB). SharePoint slouží jen jako spojka: přes něj jdou svolání, rozšifrování a záchranné karty z centrály a do něj se ukládají odpovědi. Když SharePoint nebo Wi-Fi vypadne, hraje se dál.
+
+---
+
+## 0. Testovací režim – vyzkoušení bez backendu
+
+Otevřete `…/projekt-rolnicka/?test=1` (na mobilu i na počítači). Nahoře je čárkovaná lišta **Testovací režim** s PINem a tlačítkem **Testovací panel**. Testovací data jsou oddělená od ostré hry a zůstávají jen v tomto prohlížeči; Microsoft ani SharePoint se nevolají.
+
+V testovacím panelu:
+- **Náhled úkolů** – libovolné stanoviště, varianta A/B a třída. U úkolu jsou tlačítka **Vyplnit správně / Vyplnit špatně** a správné řešení. Nic se neukládá do hry týmu. Po správné odpovědi uvidíte i „A u nás?“, mini-akce a tlačítko na další stanoviště.
+- **Hra tohoto tabletu** – nastavení týmu bez PINu a **Naskenovat** u každého stanoviště (zkusíte i špatné pořadí).
+- **Centrála a síť** – otevře centrálu v další kartě (`centrala.html?test=1`, PIN 2412), nebo rovnou **Svolat / Rozšifrovat** z tabletu. Zaškrtávátko **Simulovat výpadek sítě** – pilulka ukáže „Test bez sítě – čeká N“ a po vypnutí se fronta odešle.
+- Nápověda se v testu ukáže po 5 s (jde přepnout na 60 s jako ve hře).
+- **Vynulovat test** a **Ukončit testovací režim** (`?test=0`).
+
+V testovací centrále je navíc **Příprava → Simulovat postup týmů** – připíše týmům hotová stanoviště, ať jde zkusit přehled, svolání i tabule slov bez šesti tabletů.
 
 ---
 
@@ -72,6 +89,8 @@ Názvy sloupců pište přesně takto (bez diakritiky), SharePoint z nich dělá
 | Nouzové rozšifrování | centrála nahoře | „Rozšifrovat šifru“ → tablety ukážou rozluštěné slovo bez pořadí, projektor zamíchaná slova. Žáci seřadí tablety a napíšou větu. |
 | Export pro reflexi | centrála → Přehled | „Exportovat odpovědi (CSV)“ – otevře se v Excelu. |
 
+**Mini-akce:** podle typu chtějí fotku (**Vyfotit** otevře fotoaparát, **Nahrát z galerie** vybere hotovou fotku nebo snímek obrazovky), video, nebo krátký text. Fotky a videa zůstávají **jen v tabletu** (do SharePointu se neposílají), tým je uvidí na konci mise a při „Nová hra“ se z tabletu smažou. Když fotoaparát nejde, je tam odkaz „Pokračovat bez fotky“.
+
 **Když nejde síť nebo SharePoint:** hra jede dál, odpovědi čekají ve frontě. Svolejte hlasem. Rozšifrování: na každém tabletu Učitel – správa tabletu → PIN → **Rozšifrovat tento tablet**. Centrála ukáže slova z `cil.json` i bez dat z tabletů. Tablet zaseknutý ve svolání odemknete tamtéž („Uvolnit tento tablet ze svolání“).
 
 ---
@@ -92,7 +111,9 @@ Upravte `data/cil.json` přímo na GitHubu (tužka → Commit changes). Za minut
 - `placeReveal` – věta, kterou ukáže projektor po úspěšném restartu.
 - `teams` (nepovinné) – když má třída méně týmů než slov; centrála pak ukáže „slova bez týmu“.
 
-Úkoly stanovišť jsou v `data/stanoviste.json` (pořadí v souboru = pořadí v kruhu rotace).
+Úkoly stanovišť jsou v `data/stanoviste.json` (pořadí v souboru = pořadí v kruhu rotace). Mini-akce mají `type`: `foto`, `video`, `text` nebo `akce`. Fotky k úkolu jsou v poli `images` (soubory v `data/img/`); vlastní fotku stačí nahrát do `data/img/` a přepsat `src`.
+
+Fotky Medvědů: Slaythehousebootsdownfrog, „People dressed in bear skins, marching (2)“, a Lost.b.f., „The finale of the traditional Bear's Dance – Botoșani 2022“, obě CC BY-SA 4.0, Wikimedia Commons (zmenšené a oříznuté).
 
 ---
 
@@ -106,7 +127,9 @@ js/app.js                              tablet týmu
 js/centrala.js, js/views/finale.js     centrála a finále na projektor
 js/views/ukol.js                       obrazovka úkolu
 js/game.js, js/caesar.js               pravidla hry a šifra (bez rozhraní, testovatelné)
-js/store.js                            IndexedDB a fronta
+js/store.js                            IndexedDB, fronta, fotky
+js/media.js                            focení a nahrávání v mini-akcích
+js/testsp.js                           testovací náhrada SharePointu
 js/graph.js, js/sync.js                přihlášení, SharePoint, odesílání fronty
 js/vendor/qrcode.js                    generátor QR (Kazuhiko Arase, MIT), offline
 data/cil.json, data/stanoviste.json    obsah hry
