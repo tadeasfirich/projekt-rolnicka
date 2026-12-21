@@ -5,7 +5,7 @@ import { testNet, patchActive, ensureTestGame, resetTestBackend } from './testsp
 import * as store from './store.js';
 import { h, mount, toast, modal, ask, confirmDialog, pinDialog, rolnicka } from './ui.js';
 import { loadContent } from './content.js';
-import { route, variantOf, splitWord, teamWord, fieldsOf, describeAnswers, keyQuestionFor, MSG, TYPE_LABEL, dilky, wordCount } from './game.js';
+import { route, variantOf, splitWord, teamWord, fieldsOf, describeAnswers, keyQuestionFor, MSG, TYPE_LABEL, dilky, wordCount, afterCorrectText } from './game.js';
 import { mediaControl, gallery } from './media.js';
 import { decrypt } from './caesar.js';
 import { initAuth, auth, login, logout, sp, stavFields } from './graph.js';
@@ -271,7 +271,7 @@ function viewReward() {
   const d = S.done[id];
   const mini = S.mini[id] || {};
   const kq = keyQuestionFor(st, S.trida);
-  const after = st.type === 'video' ? st.variants[variant()].step1.afterCorrect : null;
+  const after = afterCorrectText(fieldsOf(st, variant(), S.trida));
   const next = nextStation();
   const wrap = h('div', { class: 'stack' });
 
@@ -727,7 +727,7 @@ function viewPreview() {
     h('span', { class: 'tag' }, `Náhled – ${C.classes[p.trida]?.label} – varianta ${p.variant}`));
   if (p.result) {
     const kq = keyQuestionFor(st, p.trida);
-    const after = st.type === 'video' ? st.variants[p.variant].step1.afterCorrect : null;
+    const after = afterCorrectText(fieldsOf(st, p.variant, p.trida));
     return h('div', { class: 'stack' }, top,
       h('div', null, h('div', { class: 'eyebrow' }, `${st.place} – hotovo`), h('h1', { class: 'title' }, st.title), h('hr', { class: 'rule' })),
       rolnicka(MSG.ok, after ? h('p', { class: 'voice-text' }, after) : null),

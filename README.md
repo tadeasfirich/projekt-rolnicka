@@ -111,9 +111,9 @@ Upravte `data/cil.json` přímo na GitHubu (tužka → Commit changes). Za minut
 - `placeReveal` – věta, kterou ukáže projektor po úspěšném restartu.
 - `teams` (nepovinné) – když má třída méně týmů než slov; centrála pak ukáže „slova bez týmu“.
 
-Úkoly stanovišť jsou v `data/stanoviste.json` (pořadí v souboru = pořadí v kruhu rotace). Mini-akce mají `type`: `foto`, `video`, `text` nebo `akce`. Fotky k úkolu jsou v poli `images` (soubory v `data/img/`); vlastní fotku stačí nahrát do `data/img/` a přepsat `src`.
+Úkoly stanovišť jsou v `data/stanoviste.json` (pořadí v souboru = pořadí v kruhu rotace). Mini-akce mají `type`: `foto`, `video`, `text` nebo `akce`. Fotky k úkolu jsou v poli `images` – u stanoviště, nebo u jedné varianty (soubory v `data/img/`); vlastní fotku stačí nahrát do `data/img/` a přepsat `src`. Pole úkolu (`fields`) může mít `"after": 0` – pak se otázka ukáže, až tým správně odpoví na pole číslo 0 (Medvědi B: název zvyku až po zemi; Island B: co chlapík dělá až po jeho jménu).
 
-Fotky Medvědů: Slaythehousebootsdownfrog, „People dressed in bear skins, marching (2)“, a Lost.b.f., „The finale of the traditional Bear's Dance – Botoșani 2022“, obě CC BY-SA 4.0, Wikimedia Commons (zmenšené a oříznuté).
+Fotky (všechny Wikimedia Commons, zmenšené a oříznuté): poleno – Slastic (volné dílo) a ElleAnónime (CC0); caganer – Roeland P. (CC BY-SA 3.0) a Slastic (volné dílo); Medvědi – Slaythehousebootsdownfrog, „People dressed in bear skins, marching (2)“, a Lost.b.f., „The finale of the traditional Bear's Dance – Botoșani 2022“, obě CC BY-SA 4.0.
 
 ---
 

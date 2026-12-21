@@ -9,6 +9,7 @@ export const TYPE_LABEL = {
   vyber: 'Vyber a zdůvodni',
   fotka: 'Pátrání podle fotky',
   zdroje: 'Dva zdroje se hádají',
+  hledani: 'Pátrání na internetu',
   video: 'Video a dohledání',
 };
 
@@ -145,31 +146,49 @@ export function fieldsOf(station, variant, trida) {
       f.push({ key: 'choice', kind: 'choice', label: v.question, options: v.options, correct: v.correct });
       f.push({ key: 'reason', kind: 'free', label: v.reasonLabel });
       break;
-    case 'fotka':
-      v.fields.forEach((x, i) => f.push(x.free
-        ? { key: `f${i}`, kind: 'free', label: x.label }
-        : { key: `f${i}`, kind: 'keywords', label: x.label, keywords: x.keywords }));
+    default: {
+      // fotka, hledani, zdroje, video: obecný seznam polí (+ starší zápis step1/step2/extra)
+      const specs = v.fields
+        || [v.step1 && { ...v.step1, label: v.step1.question }, v.step2].filter(Boolean);
+      specs.forEach((x, i) => f.push(spec(x, `f${i}`)));
+      if (v.extra) f.push(spec({ ...v.extra, label: v.extra.question }, 'extra'));
       break;
-    case 'zdroje':
-      v.fields.forEach((x, i) => f.push(x.free
-        ? { key: `f${i}`, kind: 'free', label: x.label }
-        : { key: `f${i}`, kind: 'keywords', label: x.label, keywords: x.keywords }));
-      if (v.extra) {
-        f.push(v.extra.options
-          ? { key: 'extra', kind: 'choice', label: v.extra.question, options: v.extra.options, correct: v.extra.correct }
-          : { key: 'extra', kind: 'keywords', label: v.extra.question, keywords: v.extra.keywords });
-      }
-      break;
-    case 'video':
-      f.push({ key: 'step1', kind: 'choice', label: v.step1.question, options: v.step1.options, correct: v.step1.correct, afterCorrect: v.step1.afterCorrect });
-      f.push({ key: 'step2', kind: 'free', label: v.step2.label });
-      break;
-    default:
-      break;
+    }
   }
   const kq = keyQuestionFor(station, trida);
-  if (kq) f.push({ key: 'key', kind: 'number', label: kq.question, correct: Number(kq.answer), note: kq.note });
+  if (kq) {
+    // když úkol už sám chce stejné číslo (Island A: počet chlapíků), z něj je klíčová otázka
+    const same = f.find((x) => x.kind === 'number' && x.correct === Number(kq.answer));
+    if (same) { same.isKey = true; same.note = kq.note; } else f.push({ key: 'key', kind: 'number', label: kq.question, correct: Number(kq.answer), note: kq.note, isKey: true });
+  }
   return f;
+}
+
+// Jedno pole z JSONu → popis pro formulář. after = pole se ukáže až po správné odpovědi na jiné pole.
+function spec(x, key) {
+  const base = { key, label: x.label || x.question, after: x.after !== undefined && x.after !== null ? `f${x.after}` : null };
+  if (x.free) return { ...base, kind: 'free' };
+  if (x.options) return { ...base, kind: 'choice', options: x.options, correct: x.correct, afterCorrect: x.afterCorrect };
+  if (x.number !== undefined) return { ...base, kind: 'number', correct: Number(x.number), note: x.note };
+  return { ...base, kind: 'keywords', keywords: x.keywords || [] };
+}
+
+export function fieldCorrect(f, a) {
+  if (f.kind === 'free') return wordCount(a) >= 2;
+  if (f.kind === 'choice' || f.kind === 'parts') return a !== undefined && a !== null && a !== '' && Number(a) === Number(f.correct);
+  if (f.kind === 'number') return a !== undefined && a !== null && String(a).trim() !== '' && Number(String(a).replace(',', '.')) === f.correct;
+  return !!String(a ?? '').trim() && matchesKeywords(a, f.keywords);
+}
+
+// pole, které se ještě nemá ukázat (čeká na správnou odpověď jinde)
+export function fieldHidden(f, fields, answers) {
+  if (!f.after) return false;
+  const dep = fields.find((x) => x.key === f.after);
+  return !!dep && !fieldCorrect(dep, answers?.[dep.key]);
+}
+
+export function afterCorrectText(fields) {
+  return fields.find((x) => x.afterCorrect)?.afterCorrect || null;
 }
 
 // → { ok, wrong: [klíče špatně], missing: [klíče volných textů s méně než 2 slovy nebo nevyplněné] }
@@ -177,6 +196,7 @@ export function checkAnswers(fields, answers) {
   const wrong = [], missing = [];
   for (const f of fields) {
     const a = answers?.[f.key];
+    if (fieldHidden(f, fields, answers)) continue; // skryté pole se hodnotí, až se ukáže
     if (f.kind === 'free') {
       if (wordCount(a) < 2) missing.push(f.key);
     } else if (f.kind === 'choice' || f.kind === 'parts') {

@@ -1,7 +1,7 @@
 // Obrazovka úkolu na stanovišti: zadání podle varianty, pole pro odpověď, nápověda s odpočtem, odeslání.
 
 import { h, rolnicka } from '../ui.js';
-import { TYPE_LABEL, MSG, fieldsOf, checkAnswers, isPart, stripBrackets, sampleAnswers } from '../game.js';
+import { TYPE_LABEL, MSG, fieldsOf, checkAnswers, isPart, stripBrackets, sampleAnswers, fieldHidden } from '../game.js';
 import { hintSeconds } from '../config.js';
 
 // ctx: { station, variant, trida, draft, attempts, hintAt, hintUsed, step, total,
@@ -16,7 +16,18 @@ export function taskView(ctx) {
   let attempts = ctx.attempts || 0;
 
   let saveTimer = null;
+  const wrappers = {};
+  // pole s „after“ se ukáže, až je správně pole, na kterém závisí
+  const reveal = () => {
+    for (const f of fields) {
+      const w = wrappers[f.key];
+      if (!w) continue;
+      const hide = fieldHidden(f, fields, answers);
+      if (w.hidden !== hide) { w.hidden = hide; if (!hide) w.classList.add('revealed'); }
+    }
+  };
   const changed = () => {
+    reveal();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => ctx.onDraft({ ...answers }), 250);
   };
@@ -31,9 +42,11 @@ export function taskView(ctx) {
       const btns = [];
       control = h('p', { class: 'statement' }, f.statement.map((part, i) => {
         if (!isPart(part)) return part;
-        const b = h('button', {
-          type: 'button', class: 'part', 'aria-pressed': String(Number(answers[f.key]) === i && answers[f.key] !== undefined),
-          onclick: () => { answers[f.key] = i; btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); clearFlag(f.key); changed(); },
+        const pick = () => { answers[f.key] = i; btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); clearFlag(f.key); changed(); };
+        // span místo tlačítka: dlouhá část se zalomí jako běžný text
+        const b = h('span', {
+          class: 'part', role: 'button', tabindex: '0', 'aria-pressed': String(Number(answers[f.key]) === i && answers[f.key] !== undefined),
+          onclick: pick, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } },
         }, stripBrackets(part));
         btns.push(b);
         return b;
@@ -59,12 +72,14 @@ export function taskView(ctx) {
       control = h('input', { type: 'text', autocomplete: 'off', oninput: (e) => { answers[f.key] = e.target.value; clearFlag(f.key); changed(); } });
       control.value = answers[f.key] || '';
     }
-    return h('div', { class: ['q', f.kind === 'number' ? 'q-key' : ''] },
-      f.kind === 'number' ? h('div', { class: 'eyebrow' }, 'Klíčová otázka') : null,
+    const w = h('div', { class: ['q', f.isKey ? 'q-key' : ''], hidden: fieldHidden(f, fields, answers) || undefined },
+      f.isKey ? h('div', { class: 'eyebrow' }, 'Klíčová otázka') : null,
       h('h3', { class: 'q-label' }, f.label),
       control,
       f.kind === 'free' ? h('small', { class: 'muted' }, 'Volná odpověď – nehodnotí se, jen ji pošleme učiteli na reflexi.') : null,
       mk);
+    wrappers[f.key] = w;
+    return w;
   });
 
   function clearFlag(key) { marks[key].hidden = true; }
@@ -141,8 +156,9 @@ export function taskView(ctx) {
       h('h4', null, `Zdroj ${i + 1}`), h('b', null, s.name), h('p', { class: 'quote' }, `„${s.says}“`))))
     : null;
 
-  const images = station.images?.length
-    ? h('div', { class: ['photos', station.images.length > 1 ? 'two' : ''] }, station.images.map((im) => h('figure', null,
+  const imgs = v.images || station.images || [];
+  const images = imgs.length
+    ? h('div', { class: ['photos', imgs.length > 1 ? 'two' : ''] }, imgs.map((im) => h('figure', null,
       h('img', { src: im.src, alt: im.alt || 'Fotka', loading: 'eager' }),
       im.credit ? h('figcaption', null, im.credit) : null)))
     : null;
