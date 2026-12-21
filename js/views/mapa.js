@@ -3,6 +3,7 @@
 
 import { h } from '../ui.js';
 import { SPAIN_MAP as M } from '../mapa-spanelsko.js';
+import { EUROPE_MAP as E } from '../mapa-evropa.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}, ...kids) => {
@@ -24,8 +25,50 @@ export function nearestCity(x, y) {
   return best && bd < 60 ? best.name : 'nic';
 }
 
+// Slepá mapa Evropy: trefil se tým do Islandu (nebo těsně vedle na moři)?
+function inRing(x, y, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+export function europeHit(x, y) {
+  const t = E.target;
+  if (t.rings.some((r) => inRing(x, y, r))) return t.name;
+  const near = t.rings.some((r) => r.some(([px, py]) => Math.hypot(px - x, py - y) < 14));
+  return near ? t.name : 'jinde';
+}
+
+function blindMap({ value, onChange }) {
+  let pin = value && value.x ? { x: value.x, y: value.y } : null;
+  const box = h('div', { class: 'map-box' });
+  const draw = () => {
+    const svg = s('svg', { viewBox: `0 0 ${E.w} ${E.h}`, class: 'map-svg', role: 'img', 'aria-label': 'Slepá mapa Evropy – ťuknutím zapíchnete špendlík' },
+      s('rect', { x: -100, y: -100, width: E.w + 200, height: E.h + 200, class: 'm-sea' }),
+      s('path', { d: E.land, class: 'm-es', 'stroke-width': 0.9 }),
+      s('path', { d: E.target.path, class: 'm-es', 'stroke-width': 0.9 }),
+      pin ? s('g', { class: 'm-pin' },
+        s('line', { x1: pin.x, y1: pin.y, x2: pin.x, y2: pin.y - 22, 'stroke-width': 3 }),
+        s('circle', { cx: pin.x, cy: pin.y - 26, r: 8 }),
+        s('circle', { cx: pin.x, cy: pin.y, r: 2.5, class: 'tip' })) : null);
+    svg.addEventListener('click', (e) => {
+      const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      pin = { x: +p.x.toFixed(1), y: +p.y.toFixed(1) };
+      onChange({ ...pin, nearest: europeHit(pin.x, pin.y) });
+      draw();
+    });
+    box.replaceChildren(svg);
+  };
+  draw();
+  return h('div', { class: 'map-ctl' }, box, h('small', { class: 'muted' }, 'Slepá mapa – bez názvů. Ťukněte tam, kde leží Island. Špendlík jde přesunout dalším ťuknutím.'));
+}
+
 // value: { x, y, nearest } nebo nic; onChange(value)
-export function mapControl({ value, onChange }) {
+export function mapControl({ map = 'spanelsko', value, onChange }) {
+  if (map === 'evropa') return blindMap({ value, onChange });
   let view = 'cela';
   let pin = value && value.x ? { x: value.x, y: value.y } : null;
   const wrap = h('div', { class: 'map-ctl' });

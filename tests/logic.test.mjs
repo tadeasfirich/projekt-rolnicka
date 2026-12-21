@@ -52,12 +52,20 @@ t('Jedna sada otázek, žádné volné odpovědi', () => {
 });
 t('Kontrola odpovědí na stanovištích', () => {
   const by = Object.fromEntries(stations.map((s) => [s.id, s]));
+  // Katalánsko: tvrzení + otázka na caganera (výběr)
   let f = fieldsOf(by.poleno, 'A', '1');
-  assert.equal(checkAnswers(f, { part: 1 }).ok, true);
-  assert.deepEqual(checkAnswers(f, { part: 3 }).wrong, ['part']);
+  assert.deepEqual(f.map((x) => x.kind), ['parts', 'choice']);
+  assert.equal(checkAnswers(f, { part: 1, f0: 0 }).ok, true);
+  assert.deepEqual(checkAnswers(f, { part: 3, f0: 0 }).wrong, ['part']);
+  assert.deepEqual(checkAnswers(f, { part: 1, f0: 1 }).wrong, ['f0']);
+  assert.deepEqual(checkAnswers(f, { part: 1 }).missing, ['f0']);
+  // Rejnok: tvrzení + slepá mapa Evropy (Island)
   f = fieldsOf(by.rejnok, 'A', '1');
-  assert.equal(checkAnswers(f, { part: 3 }).ok, true);
-  assert.deepEqual(checkAnswers(f, { part: 1 }).wrong, ['part']);
+  assert.deepEqual(f.map((x) => x.kind), ['parts', 'map']);
+  assert.equal(f[1].map, 'evropa');
+  assert.equal(checkAnswers(f, { part: 3, f0: { nearest: 'Island', x: 1, y: 1 } }).ok, true);
+  assert.deepEqual(checkAnswers(f, { part: 3, f0: { nearest: 'jinde', x: 1, y: 1 } }).wrong, ['f0']);
+  assert.deepEqual(checkAnswers(f, { part: 1, f0: { nearest: 'Island', x: 1, y: 1 } }).wrong, ['part']);
   f = fieldsOf(by.medvedi, 'A', '1');
   assert.equal(f.length, 1);
   assert.equal(checkAnswers(f, { f0: 'v Rumunsku' }).ok, true);

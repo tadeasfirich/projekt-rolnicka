@@ -2,12 +2,12 @@
 // Všechny vlastní soubory (i data/*.json) se berou nejdřív ze sítě, ať změna na poslední chvíli hned platí;
 // mezipaměť je jen záloha při výpadku. Při nové verzi zvyš VERSION.
 
-const VERSION = 'rolnicka-v5';
+const VERSION = 'rolnicka-v6';
 const FILES = [
   './', 'index.html', 'centrala.html', 'qr.html', 'plakaty.html', 'manifest.webmanifest', 'css/styles.css',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/app.js', 'js/centrala.js', 'js/config.js', 'js/caesar.js', 'js/game.js', 'js/content.js', 'js/store.js',
-  'js/graph.js', 'js/sync.js', 'js/ui.js', 'js/scanner.js', 'js/views/ukol.js', 'js/views/finale.js', 'js/vendor/qrcode.js', 'js/views/mapa.js', 'js/mapa-spanelsko.js', 'js/testsp.js',
+  'js/graph.js', 'js/sync.js', 'js/ui.js', 'js/scanner.js', 'js/views/ukol.js', 'js/views/finale.js', 'js/vendor/qrcode.js', 'js/views/mapa.js', 'js/mapa-spanelsko.js', 'js/mapa-evropa.js', 'js/testsp.js',
   'data/cil.json', 'data/stanoviste.json', 'data/img/medvedi-1.jpg', 'data/img/medvedi-2.jpg',
   'data/img/poleno-tio.jpg', 'data/img/poleno-tio-2.jpg', 'data/img/caganer.jpg', 'data/img/caganer-betlem.jpg',
 ];

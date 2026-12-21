@@ -17,12 +17,23 @@
           "[ono jim vykaká dárky]",
           "."
         ],
-        "wrongPart": 1
+        "wrongPart": 1,
+        "fields": [
+          {
+            "label": "Proč lidé v betlému hledají caganera?",
+            "options": [
+              "Je schovaný v koutě betléma a má přinést štěstí a dobrou úrodu",
+              "Stojí vepředu u Ježíška a kdo ho najde první, dostane dárek",
+              "Každý rok uteče z betléma a kdo ho chytí, nemusí uklízet"
+            ],
+            "correct": 0
+          }
+        ]
       }
     },
     "hint": "Přečtěte si na plakátu, co děti s polenem dělají od 8. prosince.",
     "rescue": "Co dělají katalánské děti o Vánocích s polenem? (Tlučou do něj holí, aby vykakalo dárky.)",
-    "teacherNote": "Chyba: „celý prosinec zavřené ve sklepě“ – děti ho od 8. prosince krmí a přikrývají dekou.",
+    "teacherNote": "Tvrzení: chyba „celý prosinec zavřené ve sklepě“ – děti ho od 8. prosince krmí a přikrývají dekou. Caganer: je schovaný v koutě betléma, děti ho hledají; má přinést štěstí a dobrou úrodu (hnojí zemi).",
     "poster": {
       "lead": "V Katalánsku nenosí dárky Ježíšek, ale poleno. A v betlému se schovává panáček, který… posuďte sami.",
       "photos": [
@@ -164,11 +175,11 @@
     "id": "chlapici",
     "code": "CHLP",
     "place": "Šatny",
-    "title": "Island – 13 vánočních skřítků",
+    "title": "Island – vánoční skřítci",
     "type": "plakat",
     "variants": {
       "A": {
-        "intro": "Podle mých dat nosí na Islandu dárky jeden Ježíšek. Prý jich tam ale chodí třináct – každý den jiný. Kdo přijde dnes?",
+        "intro": "Podle mých dat nosí na Islandu dárky jeden Ježíšek. Prý tam ale chodí celá parta skřítků – každý den jiný. Kdo přijde dnes?",
         "fields": [
           {
             "label": "Který skřítek přichází dnes, 22. prosince? Stačí jméno.",
@@ -210,7 +221,7 @@
     "rescue": "Který islandský skřítek chodí 22. prosince? (Čichač u dveří – Gáttaþefur.)",
     "teacherNote": "22. 12. přichází Gáttaþefur – Čichač u dveří; obrovským nosem vyčichá vůni pečení (vánoční listový chléb). Klíč: třída 1 = 13 (počet skřítků), třída 2 = 12 (první přichází 12. prosince).",
     "poster": {
-      "lead": "Na Islandu nechodí jeden Ježíšek, ale třináct skřítků. Od 12. prosince přichází každou noc jeden. Děti mu nechávají botu na okně: hodné v ní ráno najdou dárek, zlobivé bramboru.",
+      "lead": "Na Islandu nechodí jeden Ježíšek, ale celá parta skřítků. Od 12. prosince přichází každou noc jeden. Děti jim nechávají botu na okně: hodné v ní ráno najdou dárek, zlobivé bramboru.",
       "table": [
         {
           "date": "12. 12.",
@@ -365,12 +376,19 @@
           "[je to nejdražší sváteční hostina]",
           "."
         ],
-        "wrongPart": 3
+        "wrongPart": 3,
+        "fields": [
+          {
+            "label": "Kde v Evropě leží Island? Ťukněte do slepé mapy.",
+            "map": "evropa",
+            "target": "Island"
+          }
+        ]
       }
     },
     "hint": "Na plakátu zjistěte, proč se rejnok jedl zrovna 23. prosince.",
     "rescue": "Čím páchne islandský kvašený rejnok? (Čpavkem.)",
-    "teacherNote": "Chyba v důvodu: 23. prosinec býval postní den, jedla se ryba – a kvašený rejnok bylo levné jídlo chudých rybářů.",
+    "teacherNote": "Chyba v důvodu: 23. prosinec býval postní den, jedla se ryba – a kvašený rejnok bylo levné jídlo chudých rybářů. Island: ostrov v Atlantském oceánu na severozápadě Evropy, mezi Grónskem a Norskem.",
     "poster": {
       "lead": "Den před Štědrým dnem je na Islandu cítit v mnoha domech totéž: kvašený rejnok.",
       "badge": {

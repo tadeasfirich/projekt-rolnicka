@@ -64,7 +64,7 @@ export function taskView(ctx) {
         return b;
       }));
     } else if (f.kind === 'map') {
-      control = mapControl({ value: answers[f.key], onChange: (v) => { answers[f.key] = v; clearFlag(f.key); changed(); } });
+      control = mapControl({ map: f.map, value: answers[f.key], onChange: (v) => { answers[f.key] = v; clearFlag(f.key); changed(); } });
     } else if (f.kind === 'free') {
       control = h('textarea', { rows: 3, placeholder: 'Napište aspoň dvě slova.', oninput: (e) => { answers[f.key] = e.target.value; clearFlag(f.key); changed(); } });
       control.value = answers[f.key] || '';

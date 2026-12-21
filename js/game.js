@@ -59,7 +59,7 @@ export function sampleAnswers(fields, { wrong = false } = {}) {
       a[f.key] = wrong ? parts.find((i) => i !== f.correct) : f.correct;
     } else if (f.kind === 'keywords') a[f.key] = wrong ? 'nevím' : f.keywords[0];
     else if (f.kind === 'number') a[f.key] = String(wrong ? f.correct + 1 : f.correct);
-    else if (f.kind === 'map') a[f.key] = { nearest: wrong ? 'Madrid' : f.target, x: 0, y: 0 };
+    else if (f.kind === 'map') a[f.key] = { nearest: wrong ? 'jinde' : f.target, x: 0, y: 0 };
   }
   return a;
 }
@@ -143,6 +143,7 @@ export function fieldsOf(station, variant, trida) {
     case 'tvrzeni':
       f.push({ key: 'part', kind: 'parts', label: 'Ťukněte na část, která je špatně.', statement: v.statement, correct: v.wrongPart });
       if (v.fixLabel) f.push({ key: 'fix', kind: 'free', label: v.fixLabel });
+      (v.fields || []).forEach((x, i) => f.push(spec(x, `f${i}`))); // další otázky pod tvrzením
       break;
     case 'vyber':
       f.push({ key: 'choice', kind: 'choice', label: v.question, options: v.options, correct: v.correct });
