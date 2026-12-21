@@ -144,14 +144,22 @@ function slots({ big = false } = {}) {
     }));
 }
 
+const needLogin = () => !TEST && auth.enabled && (!auth.account || auth.needsLogin);
+
 function viewSetupNeeded() {
   return h('div', { class: 'login-card center' },
     h('span', { class: 'brand-mark big', 'aria-hidden': 'true' }, h('i')),
     h('div', { class: 'eyebrow' }, CONFIG.schoolName),
     h('h1', { class: 'title' }, 'Tablet není nastavený'),
-    h('p', { class: 'sub' }, 'Učitel vybere třídu a číslo týmu. Pak se tablet zamkne a hra může začít.'),
+    h('p', { class: 'sub' }, needLogin()
+      ? 'Nejdřív přihlaste účet tabletu, pak vyberte třídu a číslo týmu. Tablet se zamkne a hra může začít.'
+      : 'Učitel vybere třídu a číslo týmu. Pak se tablet zamkne a hra může začít.'),
     h('hr', { class: 'rule' }),
-    h('button', { class: 'btn primary wide xl', onclick: startSetup }, 'Nastavit tablet (učitel)'),
+    needLogin()
+      ? h('button', { class: 'btn primary wide xl', onclick: () => login().catch(() => toast('Přihlášení teď nejde. Zkontrolujte síť.')) },
+        h('span', { class: 'ms-logo', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')), '1. Přihlásit tablet k SharePointu')
+      : (auth.enabled && auth.account ? h('p', { class: 'small muted' }, `Přihlášeno: ${auth.email}`) : null),
+    h('button', { class: `btn ${needLogin() ? '' : 'primary '}wide xl`, onclick: startSetup }, needLogin() ? '2. Nastavit tablet (učitel)' : 'Nastavit tablet (učitel)'),
     TEST ? h('button', { class: 'btn wide', onclick: openTestPanel }, 'Testovací panel – náhled všech úkolů') : null);
 }
 

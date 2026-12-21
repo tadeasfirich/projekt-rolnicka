@@ -2,7 +2,7 @@
 // Všechny vlastní soubory (i data/*.json) se berou nejdřív ze sítě, ať změna na poslední chvíli hned platí;
 // mezipaměť je jen záloha při výpadku. Při nové verzi zvyš VERSION.
 
-const VERSION = 'rolnicka-v10';
+const VERSION = 'rolnicka-v11';
 // GitHub Pages drží soubory 10 minut v mezipaměti (i na své síti). Dotaz ?v=<verze> ji obejde,
 // takže se po nasazení nikdy nesmíchá nový app.js se starým ui.js.
 const fresh = (u) => { const x = new URL(u, self.location.href); if (!/\.(png|jpe?g|svg)$/.test(x.pathname)) x.searchParams.set('v', VERSION); return x.href; };
