@@ -1,0 +1,102 @@
+// Odesílání fronty do SharePointu a stav ukládání pro pilulku v hlavičce.
+
+import * as store from './store.js';
+import { sp, auth } from './graph.js';
+import { h } from './ui.js';
+
+export const net = {
+  pending: 0,
+  sending: false,
+  error: '',      // poslední chyba ukládání
+  offline: false,
+  lastOk: 0,      // kdy naposledy prošel dotaz na SharePoint
+  listeners: new Set(),
+};
+function emit() { for (const fn of net.listeners) { try { fn(); } catch { /* nic */ } } }
+export function onNet(fn) { net.listeners.add(fn); }
+export function markOk() { const was = net.offline; net.offline = false; net.lastOk = Date.now(); if (was) emit(); }
+export function markFail(e) {
+  const was = net.offline;
+  net.offline = !!e?.offline;
+  if (!e?.offline && e?.message) net.error = e.message;
+  if (was !== net.offline || !e?.offline) emit();
+}
+
+// hraPro: funkce, která místní id hry (začíná „local“) nahradí skutečným, až je známé
+export function startQueue({ resolveHra } = {}) {
+  store.onQueue(refreshCount);
+  refreshCount();
+  const tick = async () => {
+    await flush(resolveHra);
+    setTimeout(tick, net.pending ? 4000 : 6000);
+  };
+  setTimeout(tick, 1500);
+  window.addEventListener('online', () => flush(resolveHra));
+}
+
+async function refreshCount() {
+  net.pending = (await store.queueAll()).length;
+  emit();
+}
+
+let flushing = false;
+export async function flush(resolveHra) {
+  if (flushing || !auth.enabled || !auth.account) return;
+  flushing = true;
+  try {
+    const items = (await store.queueAll()).sort((a, b) => a.id - b.id);
+    if (!items.length) { net.error = ''; return; }
+    net.sending = true; emit();
+    for (const it of items) {
+      const fields = { ...it.fields };
+      if (String(fields.Hra || '').startsWith('local')) {
+        const real = resolveHra && resolveHra();
+        if (!real || real.startsWith('local')) continue; // počká, až tablet pozná skutečnou hru
+        fields.Hra = real;
+      }
+      try {
+        await sp.addAnswer(fields);
+        await store.queueDel(it.id);
+        markOk();
+        net.error = '';
+      } catch (e) {
+        it.tries = (it.tries || 0) + 1; it.lastError = e.message;
+        await store.queuePut(it);
+        markFail(e);
+        break;
+      }
+    }
+  } finally {
+    flushing = false; net.sending = false;
+    await refreshCount();
+  }
+}
+
+// ---------- pilulka ----------
+export function pill(onExplain) {
+  const el = h('button', { class: 'pill', type: 'button' });
+  const render = () => {
+    let cls = 'pill', mk = 'ok', text = 'Uloženo';
+    if (!auth.enabled) { mk = 'opt'; text = 'Jen v tabletu'; }
+    else if (!auth.account || auth.needsLogin) { cls += ' warn'; mk = 'bad'; text = net.pending ? `Nepřihlášeno – čeká ${net.pending}` : 'Nepřihlášeno'; }
+    else if (net.offline && net.pending) { cls += ' warn'; mk = 'wait'; text = `Bez sítě – čeká ${net.pending}`; }
+    else if (net.offline) { cls += ' warn'; mk = 'wait'; text = 'Bez sítě'; }
+    else if (net.error && net.pending) { cls += ' warn'; mk = 'bad'; text = 'Chyba ukládání'; }
+    else if (net.pending || net.sending) { mk = 'wait'; text = 'Ukládám…'; }
+    el.className = cls;
+    el.replaceChildren(h('span', { class: `mark ${mk}`, 'aria-hidden': 'true' }), text);
+  };
+  el.addEventListener('click', () => onExplain && onExplain(explain()));
+  onNet(render);
+  render();
+  return el;
+}
+
+export function explain() {
+  if (!auth.enabled) return 'Aplikace nemá vyplněné přihlášení k Microsoftu (js/config.js). Hra jede jen v tabletu, svolání udělejte hlasem.';
+  if (!auth.account || auth.needsLogin) return `Tablet není přihlášený k SharePointu. Hra jede dál a všechno se ukládá v tabletu. Učitel ho přihlásí PINem ve správě tabletu.${net.pending ? ` Čeká ${net.pending} záznamů.` : ''}`;
+  if (net.offline) return `Tablet teď nemá síť. Nevadí – hraje se dál a odpovědi se odešlou, až se síť vrátí.${net.pending ? ` Čeká ${net.pending} záznamů.` : ''}`;
+  if (net.error && net.pending) return `Uložení do SharePointu se nepovedlo: ${net.error}. Zkouším to znovu, hra jede dál.`;
+  if (net.pending) return `Odesílám ${net.pending} záznamů do SharePointu.`;
+  return 'Všechno je uložené v tabletu i v SharePointu.';
+}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR kódy – Mise ROLNIČKA</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap">
+  <style>
+    @page { size: A4; margin: 12mm 12mm 10mm 12mm; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { font-family: "Carlito", "DejaVu Sans", sans-serif; font-size: 10.3pt; line-height: 1.45; color: #14171f; background: #eef1f7; }
+    .bar { font-family: "Carlito", "DejaVu Sans", sans-serif; display: flex; gap: 12px; align-items: center; padding: 12px 16px; background: #fff; border-bottom: 2.5px solid #14171f; }
+    .bar button { font: inherit; font-weight: 700; font-size: 16px; min-height: 44px; padding: 8px 18px; background: #2A4B9B; color: #fff; border: 0; border-radius: 2px; cursor: pointer; }
+    .bar span { color: #5a6172; font-size: 14px; }
+    .sheet { width: 210mm; min-height: 297mm; margin: 16px auto; background: #fff; padding: 12mm 12mm 10mm; }
+    .eyebrow { font-family: "DejaVu Sans Mono", monospace; font-size: 7.2pt; letter-spacing: .18em; text-transform: uppercase; color: #2A4B9B; }
+    .title { font-size: 21pt; line-height: 1.2; margin: .1em 0 .2em; }
+    .sub { font-size: 10.5pt; color: #4b5262; margin: 0; }
+    .rule { border: 0; border-top: 2.5px solid #14171f; margin: 3mm 0 4mm; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 0; height: 232mm; }
+    .card { overflow: hidden; border: 1px dashed #9aa1b0; padding: 3.5mm 5mm; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .card .eyebrow { align-self: stretch; text-align: left; }
+    .card h2 { font-size: 13.5pt; line-height: 1.2; margin: 1mm 0 0; align-self: stretch; text-align: left; }
+    .card .place { font-size: 10pt; color: #4b5262; align-self: stretch; text-align: left; }
+    .qr { width: 38mm; height: 38mm; margin: 2mm 0 1.6mm; }
+    .qr svg { width: 100%; height: 100%; display: block; }
+    .code { font-family: "DejaVu Sans Mono", monospace; font-size: 17pt; font-weight: 700; letter-spacing: .35em; border: 2px solid #14171f; padding: .5mm 2mm .5mm 4mm; }
+    .codelabel { font-family: "DejaVu Sans Mono", monospace; font-size: 6.8pt; letter-spacing: .12em; text-transform: uppercase; color: #8a91a1; margin-top: 1.4mm; }
+    .foot { display: flex; justify-content: space-between; font-family: "DejaVu Sans Mono", monospace; font-size: 7pt; color: #8a91a1; margin-top: 2mm; }
+    .mark { display: inline-block; width: 9mm; height: 7mm; background: #2A4B9B; position: relative; vertical-align: middle; margin-right: 2mm; }
+    .mark::before { content: ""; position: absolute; left: 50%; top: 50%; width: 5mm; height: 5mm; margin: -2.5mm 0 0 -2.5mm; border-radius: 50%; background: #fff; }
+    .mark::after { content: ""; position: absolute; left: 50%; top: 50%; width: 3.2mm; height: .6mm; margin: .3mm 0 0 -1.6mm; background: #2A4B9B; }
+    .mark i { position: absolute; left: 50%; top: 50%; width: 1.2mm; height: 1.2mm; margin: 1.3mm 0 0 -.6mm; border-radius: 50%; background: #2A4B9B; }
+    .err { padding: 20px; font-size: 16px; }
+    @media print { body { background: #fff; } .bar { display: none; } .sheet { margin: 0; padding: 0; width: auto; min-height: 0; } }
+  </style>
+</head>
+<body>
+  <div class="bar"><button onclick="window.print()">Vytisknout</button><span>A4 na výšku, měřítko 100 %. Kód pod QR je záloha, když QR nejde naskenovat.</span></div>
+  <section class="sheet">
+    <div class="eyebrow"><span class="mark"><i></i></span>Mise ROLNIČKA – 6 stanovišť – QR na plakáty</div>
+    <h1 class="title">QR kódy stanovišť</h1>
+    <p class="sub">Vystřihněte a nalepte na plakát na daném místě. Tablet týmu pozná, jestli je na správném stanovišti.</p>
+    <hr class="rule">
+    <div class="grid" id="grid"></div>
+    <div class="foot"><span id="url"></span><span>ZŠ Karla Hašlera Libčice</span></div>
+  </section>
+  <script src="js/vendor/qrcode.js"></script>
+  <script type="module">
+    import { publicUrl } from './js/config.js';
+    import { TYPE_LABEL } from './js/game.js';
+    const grid = document.getElementById('grid');
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    try {
+      const res = await fetch('data/stanoviste.json', { cache: 'no-cache' });
+      const list = await res.json();
+      const base = publicUrl();
+      document.getElementById('url').textContent = base;
+      grid.innerHTML = list.map((s) => {
+        const url = `${base}?st=${encodeURIComponent(s.id)}`;
+        const qr = qrcode(0, 'M');
+        qr.addData(url); qr.make();
+        const n = qr.getModuleCount();
+        let rects = '';
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) rects += `M${c + 4},${r + 4}h1v1h-1z`;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${rects}" fill="#14171f"/></svg>`;
+        return `<div class="card">
+          <div class="eyebrow">${esc(s.place)} – ${esc(TYPE_LABEL[s.type] || s.type)}</div>
+          <h2>${esc(s.title)}</h2>
+          <div class="qr" title="${esc(url)}">${svg}</div>
+          <div class="code">${esc(s.code)}</div>
+          <div class="codelabel">Kód, když QR nejde</div>
+        </div>`;
+      }).join('');
+    } catch (e) {
+      grid.outerHTML = `<p class="err">QR kódy se nepodařilo vytvořit: ${esc(e.message)}</p>`;
+    }
+  </script>
+</body>
+</html>

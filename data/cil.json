@@ -1,0 +1,24 @@
+{
+  "tutorial": {
+    "cipher": "VWDUW",
+    "shift": 3,
+    "plain": "START",
+    "explain": "Každé písmeno posuňte v abecedě o tolik míst zpět, kolik říká klíč. V s posunem 3 zpět je S."
+  },
+  "classes": {
+    "1": {
+      "label": "Třída 1",
+      "shift": 13,
+      "keyHint": "Kolik je islandských vánočních chlapíků?",
+      "sentence": "SERVER CEKA NA NEJZAZSI TRESNI ZAHRADY",
+      "placeReveal": "Záložní server je na třešni v nejzazší části zahrady s hřištěm – nejdál od dveří školy, před budovou družiny."
+    },
+    "2": {
+      "label": "Třída 2",
+      "shift": 5,
+      "keyHint": "Kolikátého prosince večer chodí Krampus?",
+      "sentence": "SERVER JE V KERI U SCHODU",
+      "placeReveal": "Záložní server je v keři u schodů na dvoře."
+    }
+  }
+}

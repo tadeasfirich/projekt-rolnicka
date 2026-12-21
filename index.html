@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mise ROLNIČKA</title>
+  <meta name="description" content="Vánoční bojovka pro 7. ročník – tablet týmu.">
+  <meta name="theme-color" content="#2A4B9B">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app"><div class="login"><p class="muted">Načítám misi…</p></div></div>
+  <div id="toasts" aria-live="polite"></div>
+  <noscript>Aplikace potřebuje zapnutý JavaScript.</noscript>
+  <script>
+    // Pojistka: když se aplikace nespustí (např. překlep v js/config.js nebo v JSONu), ukaž chybu místo prázdné stránky.
+    (function () {
+      function fail(msg) {
+        if (window.__appStarted) return;
+        var el = document.getElementById('app');
+        el.innerHTML = '<main class="login"><div class="login-card"><div class="eyebrow">Chyba při spuštění</div>' +
+          '<h1 class="title">Aplikace se nespustila</h1><p></p>' +
+          '<p class="muted small">Nejčastěji jde o překlep v js/config.js. Obnovte stránku, nebo zkontrolujte soubor.</p>' +
+          '<button class="btn" onclick="location.reload()">Obnovit stránku</button></div></main>';
+        el.querySelector('p').textContent = msg;
+      }
+      window.addEventListener('error', function (e) { fail(String(e.message || 'Neznámá chyba')); });
+      setTimeout(function () { if (!window.__appStarted) fail('Aplikace se nenačetla. Zkontrolujte připojení a obnovte stránku.'); }, 15000);
+    })();
+  </script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

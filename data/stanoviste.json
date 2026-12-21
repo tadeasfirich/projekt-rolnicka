@@ -1,0 +1,186 @@
+[
+  {
+    "id": "poleno", "code": "PLNO", "place": "Chodba v přízemí", "title": "Katalánsko – Vánoce ze záchodu", "type": "tvrzeni",
+    "variants": {
+      "A": {
+        "prompt": "Tohle tvrzení mi dala ROLNIČKA. Ověřte, jestli je správné, a popište, kde se mýlí.",
+        "statement": ["Katalánské děti mají poleno ", "[celý prosinec zavřené ve sklepě]", ", o Vánocích do něj ", "[tlučou holí]", " a ", "[ono jim vykaká dárky]", "."],
+        "wrongPart": 1,
+        "fixLabel": "Jak to je doopravdy? Napište vlastními slovy."
+      },
+      "B": {
+        "prompt": "Tohle tvrzení mi dala ROLNIČKA. Ověřte, jestli je správné, a popište, kde se mýlí.",
+        "statement": ["Figurka caganer stojí v betlému ", "[hned vepředu u Ježíška]", ", protože ", "[má přinést štěstí]", "."],
+        "wrongPart": 1,
+        "fixLabel": "Kde caganer doopravdy bývá? Napište vlastními slovy."
+      }
+    },
+    "hint": "Přečtěte si plakát ještě jednou: co s polenem děti dělají celý prosinec? A kde je caganer schovaný?",
+    "auNas": "Do betléma dáváme pastýře a ovečky a dárky nosí Ježíšek, kterého nikdo nevidí.",
+    "miniAkce": [
+      "Na chodbě je schovaná malá kartička s caganerem. Najděte ji, vyfoťte a nechte ji na místě.",
+      "Vymyslete, co by u vás doma řekli na kakající figurku v betlému. Jedna věta."
+    ],
+    "rescue": "Co dělají katalánské děti o Vánocích s polenem? (Tlučou do něj holí, aby vykakalo dárky.)",
+    "teacherNote": "A: chyba „ve sklepě“ – krmí ho a přikrývají dekou. B: chyba „vepředu“ – caganer je schovaný v koutě a děti ho hledají."
+  },
+  {
+    "id": "krampus", "code": "KRMP", "place": "Chodba v 1. patře", "title": "Rakousko – Krampus", "type": "vyber",
+    "media": { "label": "Pustit video z průvodu (20 s)", "url": "https://www.euronews.com/video/2024/12/02/devilish-creatures-take-over-streets-of-hollabrunn-in-austria" },
+    "variants": {
+      "A": {
+        "question": "Proč chodí Krampus s Mikulášem?",
+        "options": ["Mikuláš je světec a trestat se k němu nehodí, proto má pomocníka na zlobivé", "Krampus je Mikulášův bratr", "Krampus nosí dárky a Mikuláš trestá"],
+        "correct": 0,
+        "reasonLabel": "Jednou větou: podle čeho jste se rozhodli?"
+      },
+      "B": {
+        "question": "Co podle místní tradice dělají průvody Krampusů?",
+        "options": ["Zahánějí zlo", "Vybírají peníze na dárky", "Hlídají Mikuláše"],
+        "correct": 0,
+        "reasonLabel": "Jednou větou: podle čeho jste se rozhodli?"
+      }
+    },
+    "keyQuestion": { "class": "2", "question": "Kolikátého prosince večer chodí Krampus?", "answer": 5, "note": "Tohle číslo si zapamatujte. Na konci bude potřeba." },
+    "hint": "Na plakátu je, kdo hodné děti odmění a kdo zlobivé straší, a co dělají průvody podle místní tradice.",
+    "auNas": "Náš čert chodí s Mikulášem stejný večer.",
+    "miniAkce": [
+      "Nejstrašidelnější krampusí fotka týmu – bez dotýkání ostatních.",
+      "Najděte tři rozdíly mezi Krampusem a naším čertem a napište je."
+    ],
+    "rescue": "Kdy chodí Krampus? (Večer 5. prosince, s Mikulášem.)",
+    "teacherNote": "A: první možnost. B: zahánějí zlo. Klíč pro třídu 2: 5."
+  },
+  {
+    "id": "medvedi", "code": "MDVD", "place": "Chodba ve 2. patře", "title": "Medvědi – pátrání podle fotky", "type": "fotka",
+    "variants": {
+      "A": {
+        "intro": "ROLNIČKA má v paměti fotky z plakátu, ale ztratila k nim popisek.",
+        "fields": [
+          { "label": "Ve které zemi to je?", "keywords": ["rumun", "romania"] },
+          { "label": "Proč se lidé převlékají za medvědy?", "free": true }
+        ]
+      },
+      "B": {
+        "intro": "ROLNIČKA má v paměti fotky z plakátu, ale ztratila k nim popisek.",
+        "fields": [
+          { "label": "Ve které zemi to je?", "keywords": ["rumun", "romania"] },
+          { "label": "Kdy v roce se to děje?", "keywords": ["vanoc", "novy rok", "noveho roku", "silvestr", "prosin"] },
+          { "label": "Co se během tance stane s „medvědy“?", "free": true }
+        ]
+      }
+    },
+    "hint": "Zkuste hledání podle obrázku: ve vyhledávači ťukněte na ikonu fotoaparátu a vyfoťte fotku z plakátu.",
+    "auNas": "V českém masopustním průvodu chodí taky medvěd, jen až koncem zimy.",
+    "miniAkce": [
+      "Natočte pětivteřinový medvědí tanec celého týmu.",
+      "Zabubnujte všichni na stehna jako medvědí kapela a vyfoťte se."
+    ],
+    "rescue": "Ve které zemi se lidé o Vánocích převlékají za tančící medvědy? (Rumunsko.)",
+    "teacherNote": "Rumunsko, severovýchod (např. Comănești), mezi Vánocemi a Novým rokem. Zahánějí zlé duchy a přivolávají štěstí do nového roku. Medvědi během tance „umřou“ a znovu ožijí – starý a nový rok."
+  },
+  {
+    "id": "chlapici", "code": "CHLP", "place": "Šatny", "title": "Island – chlapíci a kočka", "type": "zdroje",
+    "variants": {
+      "A": {
+        "sources": [
+          { "name": "Smithsonian (americký časopis)", "says": "Zlobivé dítě dostane shnilé brambory." },
+          { "name": "Reykjavík Grapevine (islandský časopis)", "says": "Zlobivé dítě dostane syrovou bramboru, kterou jde normálně uvařit." }
+        ],
+        "fields": [
+          { "label": "Najděte aspoň jeden další zdroj. Jak se jmenuje?", "free": true },
+          { "label": "Na čem se zdroje shodují?", "free": true },
+          { "label": "V čem se liší a komu byste věřili víc? Proč?", "free": true }
+        ],
+        "extra": {
+          "question": "Proč měla Vánoční kočka žrát lidi bez nového oblečení?",
+          "options": ["Aby lidé před zimou dokončili práci s vlnou", "Kočky nemají rády staré věci", "Aby lidé víc nakupovali"],
+          "correct": 0
+        }
+      },
+      "B": {
+        "sources": [
+          { "name": "Smithsonian (americký časopis)", "says": "Zlobivé dítě dostane shnilé brambory." },
+          { "name": "Reykjavík Grapevine (islandský časopis)", "says": "Zlobivé dítě dostane syrovou bramboru, kterou jde normálně uvařit." }
+        ],
+        "fields": [
+          { "label": "Najděte aspoň jeden další zdroj. Jak se jmenuje?", "free": true },
+          { "label": "Na čem se zdroje shodují?", "free": true },
+          { "label": "V čem se liší a komu byste věřili víc? Proč?", "free": true }
+        ],
+        "extra": {
+          "question": "Kdy přichází první chlapík a kdy poslední?",
+          "keywords": ["12", "stedr", "24"]
+        }
+      }
+    },
+    "keyQuestion": { "class": "1", "question": "Kolik je islandských vánočních chlapíků?", "answer": 13, "note": "Tohle číslo si zapamatujte. Na konci bude potřeba." },
+    "hint": "Zdroje se shodnou na tom, CO dítě dostane. Liší se v jednom slově.",
+    "auNas": "Mikuláš nosí zlobivým dětem uhlí a brambory.",
+    "miniAkce": [
+      "Postavte boty celého týmu do řady jako na islandský parapet a vyfoťte je. Jen svoje boty.",
+      "Vymyslete jméno pro čtrnáctého islandského chlapíka a napište, jakou dělá lumpárnu."
+    ],
+    "rescue": "Co dostane na Islandu zlobivé dítě do boty? (Bramboru.)",
+    "teacherNote": "Dobrá odpověď: shodují se na bramboře místo dárku, liší se v tom, jestli je shnilá. Nejpoctivější je napsat „brambora“ a říct, že se zdroje v detailu liší. Klíč pro třídu 1: 13. NIKDY nezjišťujte, kdo má na sobě něco nového."
+  },
+  {
+    "id": "mouka", "code": "MOKA", "place": "Hřiště", "title": "Španělsko – moučná válka", "type": "video",
+    "media": { "label": "Pustit video", "url": "https://www.euronews.com/2025/12/28/els-enfarinats-revelers-battle-with-flour-and-eggs-in-traditional-spanish-festival" },
+    "variants": {
+      "A": {
+        "intro": "ROLNIČKA má tohle video a ví jen, že jde o tradiční zvyk. Kde to je a proč to dělají?",
+        "step1": {
+          "question": "Kde se moučná válka slaví?",
+          "options": ["V celém Španělsku", "Jen v městečku Ibi", "V Barceloně"],
+          "correct": 1,
+          "afterCorrect": "Přesně tohle je chyba ROLNIČKY: z jednoho města udělat celou zemi."
+        },
+        "step2": { "label": "Proč to dělají? Napište jednou nebo dvěma větami.", "free": true }
+      },
+      "B": {
+        "intro": "ROLNIČKA má tohle video a ví jen, že jde o tradiční zvyk. Kde to je a proč to dělají?",
+        "step1": {
+          "question": "Kde se moučná válka slaví?",
+          "options": ["V celém Španělsku", "Jen v městečku Ibi", "V Barceloně"],
+          "correct": 1,
+          "afterCorrect": "Přesně tohle je chyba ROLNIČKY: z jednoho města udělat celou zemi."
+        },
+        "step2": { "label": "Proč to dělají a co se ten den děje s vedením města?", "free": true }
+      }
+    },
+    "hint": "Hledejte název zvyku: Els Enfarinats. A podívejte se, jaký svátek je 28. prosince.",
+    "auNas": "Představte si, že by školu na jeden den převzali žáci.",
+    "miniAkce": [
+      "Najděte Ibi na mapě v tabletu a vyfoťte obrazovku.",
+      "Vymyslete jeden směšný zákon, který byste vyhlásili, kdybyste školu na den převzali. Napište ho sem."
+    ],
+    "rescue": "Slaví se moučná válka v celém Španělsku? (Ne, jen v jednom městě, v Ibi.)",
+    "teacherNote": "Ibi u Alicante; Els Enfarinats; 28. prosince, svátek Mláďátek. Předstíraný převrat, na den převezmou město, vymýšlejí směšné zákony a pokuty (peníze na charitu), bojují moukou, vejci a petardami. Asi 200 let."
+  },
+  {
+    "id": "rejnok", "code": "RJNK", "place": "Jídelna", "title": "Island – smradlavý rejnok", "type": "tvrzeni",
+    "variants": {
+      "A": {
+        "prompt": "Tohle tvrzení mi dala ROLNIČKA. Ověřte, jestli je správné, a popište, kde se mýlí.",
+        "statement": ["Islanďané jedí ", "[23. prosince]", " ", "[kvašeného rejnoka]", ", který ", "[voní jako vánoční cukroví]", "."],
+        "wrongPart": 5,
+        "fixLabel": "Jak to je doopravdy? Napište vlastními slovy."
+      },
+      "B": {
+        "prompt": "Tohle tvrzení mi dala ROLNIČKA. Ověřte, jestli je správné, a popište, kde se mýlí.",
+        "statement": ["Kvašený rejnok se jí na ", "[svátek svatého Þorláka]", ", protože ", "[je to nejdražší sváteční hostina]", "."],
+        "wrongPart": 3,
+        "fixLabel": "Proč se rejnok jí doopravdy? Napište vlastními slovy."
+      }
+    },
+    "hint": "Na plakátu je, čím rejnok páchne a jaký den býval 23. prosinec.",
+    "auNas": "I Štědrý den býval postní a kapr je taky ryba.",
+    "miniAkce": [
+      "Napište ROLNIČCE recenzi rejnoka jednou větou, jako by to byla restaurace.",
+      "Vymyslete, čím by se dal smrad rejnoka přebít. Jedna věta."
+    ],
+    "rescue": "Čím páchne islandský kvašený rejnok? (Čpavkem.)",
+    "teacherNote": "A: chyba „voní“ – páchne čpavkem. B: chyba v důvodu – 23. prosinec býval postní den a ryba postní jídlo."
+  }
+]
