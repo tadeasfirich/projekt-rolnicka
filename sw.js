@@ -2,9 +2,9 @@
 // Všechny vlastní soubory (i data/*.json) se berou nejdřív ze sítě, ať změna na poslední chvíli hned platí;
 // mezipaměť je jen záloha při výpadku. Při nové verzi zvyš VERSION.
 
-const VERSION = 'rolnicka-v3';
+const VERSION = 'rolnicka-v4';
 const FILES = [
-  './', 'index.html', 'centrala.html', 'qr.html', 'manifest.webmanifest', 'css/styles.css',
+  './', 'index.html', 'centrala.html', 'qr.html', 'plakaty.html', 'manifest.webmanifest', 'css/styles.css',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/app.js', 'js/centrala.js', 'js/config.js', 'js/caesar.js', 'js/game.js', 'js/content.js', 'js/store.js',
   'js/graph.js', 'js/sync.js', 'js/ui.js', 'js/scanner.js', 'js/views/ukol.js', 'js/views/finale.js', 'js/vendor/qrcode.js', 'js/media.js', 'js/testsp.js',

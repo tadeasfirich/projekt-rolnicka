@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plakáty stanovišť – Mise ROLNIČKA</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap">
+  <style>
+    @page { size: A4; margin: 14mm 13mm 12mm 13mm; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { font-family: "Carlito", "DejaVu Sans", sans-serif; font-size: 12.5pt; line-height: 1.4; color: #14171f; background: #eef1f7; }
+    h1, h2, h3 { margin: 0; font-weight: 700; }
+    p { margin: 0; }
+    .bar { display: flex; gap: 12px; align-items: center; padding: 12px 16px; background: #fff; border-bottom: 2.5px solid #14171f; position: sticky; top: 0; z-index: 2; }
+    .bar button { font: inherit; font-weight: 700; font-size: 16px; min-height: 44px; padding: 8px 18px; background: #2A4B9B; color: #fff; border: 0; border-radius: 2px; cursor: pointer; }
+    .bar span { color: #5a6172; font-size: 14px; }
+
+    .page { width: 210mm; height: 297mm; margin: 16px auto; background: #fff; padding: 14mm 13mm 12mm; display: flex; flex-direction: column; page-break-after: always; overflow: hidden; }
+    .page:last-child { page-break-after: auto; }
+    .eyebrow { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; letter-spacing: .18em; text-transform: uppercase; color: #2A4B9B; display: flex; align-items: center; gap: 2.5mm; }
+    .title { font-size: 34pt; line-height: 1.1; letter-spacing: -.01em; margin: 2mm 0 2.5mm; }
+    .lead { font-size: 17pt; line-height: 1.35; color: #23304f; max-width: 165mm; }
+    .rule { border: 0; border-top: 2.5px solid #14171f; margin: 4mm 0 5mm; }
+
+    .media { display: flex; gap: 4mm; height: 76mm; flex: none; }
+    .media figure { margin: 0; flex: 1; position: relative; border: 1.5px solid #14171f; overflow: hidden; background: #14171f; }
+    .media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .media.one img { object-position: center 30%; }
+    .badge { flex: none; height: 52mm; display: flex; align-items: center; gap: 7mm; }
+    .badge .big { background: #2A4B9B; color: #fff; font-family: "DejaVu Sans Mono", monospace; font-weight: 700; font-size: 64pt; line-height: 1; padding: 6mm 9mm; letter-spacing: .02em; }
+    .badge .small { font-family: "DejaVu Sans Mono", monospace; font-size: 11pt; letter-spacing: .14em; text-transform: uppercase; color: #2A4B9B; max-width: 60mm; }
+
+    .blocks { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 5.5mm; margin-top: 6mm; }
+    .blk { display: flex; gap: 5mm; align-items: flex-start; }
+    .num { flex: none; width: 11mm; height: 11mm; border: 1.8px solid #2A4B9B; border-radius: 50%; font-family: "DejaVu Sans Mono", monospace; font-size: 11pt; font-weight: 700; color: #2A4B9B; display: flex; align-items: center; justify-content: center; margin-top: .5mm; }
+    .blk h3 { font-size: 19pt; line-height: 1.2; margin-bottom: 1.2mm; }
+    .blk p { font-size: 15pt; line-height: 1.38; }
+
+    .foot { flex: none; border-top: 2.5px solid #14171f; padding-top: 4mm; display: flex; gap: 6mm; align-items: center; }
+    .qr { width: 40mm; height: 40mm; flex: none; }
+    .qr svg { width: 100%; height: 100%; display: block; }
+    .scan { flex: 1; display: grid; gap: 2mm; }
+    .scan .k { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; letter-spacing: .16em; text-transform: uppercase; color: #2A4B9B; }
+    .scan b { font-size: 17pt; line-height: 1.15; }
+    .code { justify-self: start; font-family: "DejaVu Sans Mono", monospace; font-size: 20pt; font-weight: 700; letter-spacing: .35em; border: 2px solid #14171f; padding: .5mm 2mm .5mm 4mm; }
+    .credit { font-family: "DejaVu Sans Mono", monospace; font-size: 6.8pt; color: #8a91a1; letter-spacing: .04em; margin-top: 1mm; }
+
+    .mark { display: inline-block; width: 9mm; height: 7mm; background: #2A4B9B; position: relative; flex: none; }
+    .mark::before { content: ""; position: absolute; left: 50%; top: 50%; width: 5mm; height: 5mm; margin: -2.5mm 0 0 -2.5mm; border-radius: 50%; background: #fff; }
+    .mark::after { content: ""; position: absolute; left: 50%; top: 50%; width: 3.2mm; height: .6mm; margin: .3mm 0 0 -1.6mm; background: #2A4B9B; }
+    .mark i { position: absolute; left: 50%; top: 50%; width: 1.2mm; height: 1.2mm; margin: 1.3mm 0 0 -.6mm; border-radius: 50%; background: #2A4B9B; }
+    .err { padding: 20px; font-size: 16px; }
+
+    @media print {
+      body { background: #fff; }
+      .bar { display: none; }
+      .page { margin: 0; padding: 0; width: auto; height: 271mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bar"><button onclick="window.print()">Vytisknout</button><span>A4 na výšku, měřítko 100 %, s pozadím. Text plakátů je v data/stanoviste.json (pole „poster“).</span></div>
+  <main id="posters"></main>
+  <script src="js/vendor/qrcode.js"></script>
+  <script type="module">
+    import { publicUrl } from './js/config.js';
+    import { TYPE_LABEL } from './js/game.js';
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function qrSvg(text) {
+      const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+      const n = qr.getModuleCount(); let d = '';
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + 4},${r + 4}h1v1h-1z`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#14171f"/></svg>`;
+    }
+    const root = document.getElementById('posters');
+    try {
+      const list = await fetch('data/stanoviste.json', { cache: 'no-cache' }).then((r) => r.json());
+      const base = publicUrl();
+      root.innerHTML = list.filter((s) => s.poster).map((s) => {
+        const p = s.poster;
+        const photos = p.photos || [];
+        const media = p.badge
+          ? `<div class="badge"><div class="big">${esc(p.badge.big)}</div><div class="small">${esc(p.badge.small)}</div></div>`
+          : photos.length ? `<div class="media ${photos.length === 1 ? 'one' : ''}">${photos.map((f) => `<figure><img src="${esc(f.src)}" alt=""></figure>`).join('')}</div>` : '';
+        const credits = photos.map((f) => f.credit).filter(Boolean);
+        return `<section class="page">
+          <div class="eyebrow"><span class="mark"><i></i></span>Mise ROLNIČKA – ${esc(s.place)} – ${esc(TYPE_LABEL[s.type] || '')}</div>
+          <h1 class="title">${esc(s.title)}</h1>
+          <p class="lead">${esc(p.lead)}</p>
+          <hr class="rule">
+          ${media}
+          <div class="blocks">${(p.blocks || []).map((b, i) => `<div class="blk"><div class="num">${i + 1}</div><div><h3>${esc(b.h)}</h3><p>${esc(b.p)}</p></div></div>`).join('')}</div>
+          <div class="foot">
+            <div class="qr">${qrSvg(`${base}?st=${encodeURIComponent(s.id)}`)}</div>
+            <div class="scan">
+              <div class="k">Agenti, tady opravujete paměť ROLNIČKY</div>
+              <b>Naskenujte QR kód tabletem.</b>
+              <div class="code">${esc(s.code)}</div>
+              <div class="k" style="color:#5a6172">QR nejde? Opište kód do tabletu.</div>
+              ${credits.length ? `<div class="credit">Foto (Wikimedia Commons): ${credits.map(esc).join('; ')}</div>` : ''}
+            </div>
+          </div>
+        </section>`;
+      }).join('');
+    } catch (e) {
+      root.innerHTML = `<p class="err">Plakáty se nepodařilo vytvořit: ${esc(e.message)}</p>`;
+    }
+  </script>
+</body>
+</html>

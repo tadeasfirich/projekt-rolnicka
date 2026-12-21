@@ -70,7 +70,34 @@
       }
     ],
     "rescue": "Co dělají katalánské děti o Vánocích s polenem? (Tlučou do něj holí, aby vykakalo dárky.)",
-    "teacherNote": "A: chyba „ve sklepě“ – krmí ho a přikrývají dekou. B: chyba „vepředu“ – caganer je schovaný v koutě a děti ho hledají."
+    "teacherNote": "A: chyba „ve sklepě“ – krmí ho a přikrývají dekou. B: chyba „vepředu“ – caganer je schovaný v koutě a děti ho hledají.",
+    "poster": {
+      "lead": "V Katalánsku nenosí dárky Ježíšek, ale poleno. A v betlému se schovává panáček, který… posuďte sami.",
+      "photos": [
+        {
+          "src": "data/img/poleno-tio.jpg",
+          "credit": "Slastic, volné dílo"
+        },
+        {
+          "src": "data/img/caganer.jpg",
+          "credit": "Roeland P., CC BY-SA 3.0"
+        }
+      ],
+      "blocks": [
+        {
+          "h": "Tió de Nadal – vánoční poleno",
+          "p": "Od 8. prosince se děti starají o poleno s obličejem a červenou čepicí. Každý večer ho krmí a přikrývají dekou, aby mu nebyla zima."
+        },
+        {
+          "h": "O Vánocích: „Caga, tió!“",
+          "p": "O Vánocích do polena děti tlučou holí a zpívají „Caga, tió!“ – Kakej, poleno! Pod dekou pak najdou dárky a sladkosti."
+        },
+        {
+          "h": "Caganer – panáček v betlému",
+          "p": "Panáček, který si dřepl a kaká. Nestojí vepředu u Ježíška – je schovaný v koutě betléma a děti ho hledají. Má přinést štěstí a úrodu, protože hnojí zemi."
+        }
+      ]
+    }
   },
   {
     "id": "krampus",
@@ -123,7 +150,30 @@
       }
     ],
     "rescue": "Kdy chodí Krampus? (Večer 5. prosince, s Mikulášem.)",
-    "teacherNote": "A: první možnost. B: zahánějí zlo. Klíč pro třídu 2: 5."
+    "teacherNote": "A: první možnost. B: zahánějí zlo. Klíč pro třídu 2: 5.",
+    "poster": {
+      "lead": "V Rakousku a v Alpách nechodí s Mikulášem čert, ale Krampus – chlupatý, s rohy, s maskou a se zvonci.",
+      "photos": [
+        {
+          "src": "data/img/krampus.jpg",
+          "credit": "MatthiasKabel, CC BY 2.5"
+        }
+      ],
+      "blocks": [
+        {
+          "h": "Kdy chodí",
+          "p": "Večer 5. prosince, v noci před svátkem svatého Mikuláše. Té noci se říká Krampusnacht – Krampusova noc."
+        },
+        {
+          "h": "Kdo koho",
+          "p": "Svatý Mikuláš hodné děti odmění. Trestat a strašit zlobivé děti se k laskavému světci nehodí – na to má pomocníka. Krampuse."
+        },
+        {
+          "h": "Krampuslauf – běh Krampusů",
+          "p": "Městy a vesnicemi procházejí průvody desítek Krampusů s vyřezávanými dřevěnými maskami. Podle místní tradice tím zahánějí zlo a zimu."
+        }
+      ]
+    }
   },
   {
     "id": "medvedi",
@@ -209,7 +259,30 @@
         "alt": "Fotka z plakátu: medvědí hlavy zblízka",
         "credit": "Foto: Lost.b.f., CC BY-SA 4.0, Wikimedia Commons"
       }
-    ]
+    ],
+    "poster": {
+      "lead": "ROLNIČKA má v paměti tyhle fotky. Popisek k nim ztratila. Kde to je a co se tu děje?",
+      "photos": [
+        {
+          "src": "data/img/medvedi-1.jpg",
+          "credit": "Slaythehousebootsdownfrog, CC BY-SA 4.0"
+        },
+        {
+          "src": "data/img/medvedi-2.jpg",
+          "credit": "Lost.b.f., CC BY-SA 4.0"
+        }
+      ],
+      "blocks": [
+        {
+          "h": "Co víme",
+          "p": "Lidé v opravdových medvědích kožešinách s červenými střapci tančí na ulici do rytmu bubnů a píšťal. Děje se to v zimě."
+        },
+        {
+          "h": "Jak pátrat",
+          "p": "Hledejte podle obrázku. V tabletu v úkolu podržte prst na fotce a zvolte „Hledat obrázek pomocí Google“. Nebo vyfoťte tenhle plakát přes Google Lens."
+        }
+      ]
+    }
   },
   {
     "id": "chlapici",
@@ -313,7 +386,28 @@
       }
     ],
     "rescue": "Kolik je islandských vánočních chlapíků? (13.)",
-    "teacherNote": "A: 13 chlapíků (Jólasveinar), zlobivé dítě dostane do boty bramboru; kočka – aby lidé před zimou dokončili práci s vlnou (kdo pracoval, dostal nové oblečení). B: 22. 12. přichází Gáttaþefur (Čmuchal u dveří) – obřím nosem čmuchá vůni pečení (laufabrauð). Kočka sežere toho, kdo nedostal nic nového na sebe. Klíč pro třídu 1: 13. NIKDY nezjišťujte, kdo má na sobě něco nového."
+    "teacherNote": "A: 13 chlapíků (Jólasveinar), zlobivé dítě dostane do boty bramboru; kočka – aby lidé před zimou dokončili práci s vlnou (kdo pracoval, dostal nové oblečení). B: 22. 12. přichází Gáttaþefur (Čmuchal u dveří) – obřím nosem čmuchá vůni pečení (laufabrauð). Kočka sežere toho, kdo nedostal nic nového na sebe. Klíč pro třídu 1: 13. NIKDY nezjišťujte, kdo má na sobě něco nového.",
+    "poster": {
+      "lead": "Na Islandu nechodí jeden Ježíšek. Chodí celá parta chlapíků – a s nimi obří kočka.",
+      "badge": {
+        "big": "13",
+        "small": "chlapíků z hor"
+      },
+      "blocks": [
+        {
+          "h": "Jólasveinar – vánoční chlapíci",
+          "p": "Třináct bratrů z hor. Od 12. prosince přichází každou noc jeden – a každý má své jméno i svou lumpárnu. Kdo přichází dnes? To zjistěte v tabletu."
+        },
+        {
+          "h": "Bota na okně",
+          "p": "Děti dávají na parapet botu. Hodné dítě v ní ráno najde drobný dárek, zlobivé dítě bramboru."
+        },
+        {
+          "h": "Jólakötturinn – Vánoční kočka",
+          "p": "Obrovská černá kočka slídí v zimě po krajině. Kdo na Vánoce nedostal nic nového na sebe, toho prý sežere. Sedláci tím strašili čeledíny: kdo pomohl před zimou zpracovat vlnu, dostal nové oblečení."
+        }
+      ]
+    }
   },
   {
     "id": "mouka",
@@ -384,7 +478,26 @@
       }
     ],
     "rescue": "Slaví se moučná válka v celém Španělsku? (Ne, jen v jednom městě, v Ibi.)",
-    "teacherNote": "Ibi u Alicante; Els Enfarinats; 28. prosince, svátek Mláďátek (A má i datum). Předstíraný převrat, na den převezmou město, vymýšlejí směšné zákony a pokuty (peníze na charitu), bojují moukou, vejci a petardami. Asi 200 let."
+    "teacherNote": "Ibi u Alicante; Els Enfarinats; 28. prosince, svátek Mláďátek (A má i datum). Předstíraný převrat, na den převezmou město, vymýšlejí směšné zákony a pokuty (peníze na charitu), bojují moukou, vejci a petardami. Asi 200 let.",
+    "poster": {
+      "lead": "O tomhle zvyku má ROLNIČKA jen video. Ví, že je ze Španělska. A to je všechno.",
+      "photos": [
+        {
+          "src": "data/img/mouka.jpg",
+          "credit": "Fotógrafo Ibi, CC BY-SA 4.0"
+        }
+      ],
+      "blocks": [
+        {
+          "h": "Co je na fotce",
+          "p": "Mouka místo sněhu, vejce místo sněhových koulí. Lidé v uniformách bojují na náměstí a diváci se dívají z balkonů."
+        },
+        {
+          "h": "Váš úkol",
+          "p": "Pusťte si video v tabletu a pozorně se dívejte. Pak pátrejte na internetu: jak se zvyk jmenuje, kde a kdy se slaví a proč to lidé dělají."
+        }
+      ]
+    }
   },
   {
     "id": "rejnok",
@@ -433,6 +546,27 @@
       }
     ],
     "rescue": "Čím páchne islandský kvašený rejnok? (Čpavkem.)",
-    "teacherNote": "A: chyba „voní“ – páchne čpavkem. B: chyba v důvodu – 23. prosinec býval postní den a ryba postní jídlo."
+    "teacherNote": "A: chyba „voní“ – páchne čpavkem. B: chyba v důvodu – 23. prosinec býval postní den a ryba postní jídlo.",
+    "poster": {
+      "lead": "Den před Štědrým dnem je na Islandu cítit v mnoha domech totéž: kvašený rejnok.",
+      "badge": {
+        "big": "23. 12.",
+        "small": "den rejnoka"
+      },
+      "blocks": [
+        {
+          "h": "Co je to",
+          "p": "Rejnok je plochá mořská ryba. Islanďané ho nechají několik týdnů kvasit. Pak silně páchne čpavkem – lidé kvůli tomu otevírají okna a někdo ho radši jí v restauraci."
+        },
+        {
+          "h": "Proč zrovna 23. prosince",
+          "p": "Dřív byl 23. prosinec postní den: maso se nejedlo, jedla se ryba. A kvašený rejnok bylo levné jídlo chudých rybářů ze Západních fjordů na severozápadě Islandu."
+        },
+        {
+          "h": "A dnes?",
+          "p": "Pro mnoho Islanďanů bez rejnoka nejsou Vánoce. Jiní před tím smradem utíkají z domu."
+        }
+      ]
+    }
   }
 ]

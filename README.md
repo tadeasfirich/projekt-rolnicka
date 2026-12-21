@@ -4,7 +4,8 @@ Webová aplikace (PWA) pro vánoční QR bojovku 7. ročníku. Šest týmů s ta
 
 - **Tablet týmu:** <https://tadeasfirich.github.io/projekt-rolnicka/>
 - **Centrála učitele (notebook + projektor, mobil):** <https://tadeasfirich.github.io/projekt-rolnicka/centrala.html>
-- **QR kódy k tisku (A4):** <https://tadeasfirich.github.io/projekt-rolnicka/qr.html>
+- **Plakáty stanovišť k tisku (6× A4, s QR kódem):** <https://tadeasfirich.github.io/projekt-rolnicka/plakaty.html>
+- **Jen QR kódy (A4):** <https://tadeasfirich.github.io/projekt-rolnicka/qr.html>
 
 - **Testovací režim (bez SharePointu):** <https://tadeasfirich.github.io/projekt-rolnicka/?test=1> a <https://tadeasfirich.github.io/projekt-rolnicka/centrala.html?test=1>
 
@@ -74,7 +75,7 @@ Názvy sloupců pište přesně takto (bez diakritiky), SharePoint z nich dělá
 3. Až týmy vyrazí: **Spustit odpočet hry** (jen informativní, ve 40. minutě hry centrála připomene „Čas svolat týmy?“).
 4. Totéž můžete mít otevřené na mobilu – obě zařízení se synchronizují.
 
-**Plakáty:** <https://tadeasfirich.github.io/projekt-rolnicka/qr.html> → Vytisknout (A4, 100 %). Pod každým QR je čtyřpísmenný záložní kód.
+**Plakáty:** <https://tadeasfirich.github.io/projekt-rolnicka/plakaty.html> → Vytisknout (A4, 100 %, zapnout grafiku pozadí). Každý plakát má text o zvyku, fotky, QR kód a čtyřpísmenný záložní kód. Text plakátu upravíte v `data/stanoviste.json` v poli `poster`.
 
 ---
 
