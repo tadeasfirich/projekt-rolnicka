@@ -205,7 +205,6 @@ function viewOverview() {
     const next = r.find((id) => !doneIds.has(id));
     return h('tr', { class: 'click', onclick: () => teamDetail(team) },
       h('td', { class: 'n' }, String(team)),
-      h('td', { class: 'muted' }, variantOf(team)),
       C.ids.map((id) => h('td', { class: 'cell', title: C.byId[id].title },
         h('span', { class: `mark lg ${doneIds.has(id) ? 'ok' : id === next ? 'wait' : 'opt'}`, 'aria-hidden': 'true' }),
         got.find((x) => x.Stanoviste === id && x.Spravne === 'ne') ? h('small', null, ' z') : null)),
@@ -225,7 +224,7 @@ function viewOverview() {
       kpi(answers.filter((x) => x.Napoveda === 'ano').length, 'nápověd'),
       kpi(answersAt ? new Date(answersAt).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '–', 'poslední data')),
     h('div', { class: 'table-wrap' }, h('table', { class: 'grid' },
-      h('thead', null, h('tr', null, h('th', null, 'Tým'), h('th', null, 'Var.'), C.ids.map((id) => h('th', { title: C.byId[id].title }, C.byId[id].place)), h('th', null, 'Dílky'), h('th', null, 'Hotovo'))),
+      h('thead', null, h('tr', null, h('th', null, 'Tým'), C.ids.map((id) => h('th', { title: C.byId[id].title }, C.byId[id].place)), h('th', null, 'Dílky'), h('th', null, 'Hotovo'))),
       h('tbody', null, rows))),
     h('div', { class: 'legend' },
       h('span', null, h('span', { class: 'mark ok' }), 'hotovo'), h('span', null, h('span', { class: 'mark wait' }), 'právě tam / na cestě'),

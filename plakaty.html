@@ -32,6 +32,12 @@
     .badge .big { background: #2A4B9B; color: #fff; font-family: "DejaVu Sans Mono", monospace; font-weight: 700; font-size: 64pt; line-height: 1; padding: 6mm 9mm; letter-spacing: .02em; }
     .badge .small { font-family: "DejaVu Sans Mono", monospace; font-size: 11pt; letter-spacing: .14em; text-transform: uppercase; color: #2A4B9B; max-width: 60mm; }
 
+    table.lads { width: 100%; border-collapse: collapse; margin-top: 1mm; font-size: 13.5pt; }
+    table.lads th { text-align: left; font-family: "DejaVu Sans Mono", monospace; font-weight: 400; font-size: 7.6pt; letter-spacing: .12em; text-transform: uppercase; color: #2A4B9B; border-bottom: 1.8px solid #14171f; padding: 0 3mm 1.4mm 0; }
+    table.lads td { border-bottom: 1px solid #d8dce5; padding: 2.1mm 3mm 2.1mm 0; vertical-align: top; line-height: 1.25; }
+    table.lads td.d { font-family: "DejaVu Sans Mono", monospace; font-weight: 700; color: #2A4B9B; white-space: nowrap; width: 19mm; }
+    table.lads td.is { font-style: italic; color: #4b5262; width: 36mm; }
+    table.lads td.cz { font-weight: 700; width: 40mm; }
     .blocks { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 5.5mm; margin-top: 6mm; }
     .blk { display: flex; gap: 5mm; align-items: flex-start; }
     .num { flex: none; width: 11mm; height: 11mm; border: 1.8px solid #2A4B9B; border-radius: 50%; font-family: "DejaVu Sans Mono", monospace; font-size: 11pt; font-weight: 700; color: #2A4B9B; display: flex; align-items: center; justify-content: center; margin-top: .5mm; }
@@ -91,6 +97,7 @@
           <p class="lead">${esc(p.lead)}</p>
           <hr class="rule">
           ${media}
+          ${p.table ? `<table class="lads"><thead><tr><th>Přichází</th><th>Islandsky</th><th>Česky</th><th>Co dělá</th></tr></thead><tbody>${p.table.map((r) => `<tr><td class="d">${esc(r.date)}</td><td class="is">${esc(r.is)}</td><td class="cz">${esc(r.cz)}</td><td>${esc(r.does)}</td></tr>`).join('')}</tbody></table>` : ''}
           <div class="blocks">${(p.blocks || []).map((b, i) => `<div class="blk"><div class="num">${i + 1}</div><div><h3>${esc(b.h)}</h3><p>${esc(b.p)}</p></div></div>`).join('')}</div>
           <div class="foot">
             <div class="qr">${qrSvg(`${base}?st=${encodeURIComponent(s.id)}`)}</div>

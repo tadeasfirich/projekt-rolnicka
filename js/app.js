@@ -6,7 +6,6 @@ import * as store from './store.js';
 import { h, mount, toast, modal, ask, confirmDialog, pinDialog, rolnicka } from './ui.js';
 import { loadContent } from './content.js';
 import { route, variantOf, splitWord, teamWord, fieldsOf, describeAnswers, keyQuestionFor, MSG, TYPE_LABEL, dilky, wordCount, afterCorrectText } from './game.js';
-import { mediaControl, gallery } from './media.js';
 import { decrypt } from './caesar.js';
 import { initAuth, auth, login, logout, sp, stavFields } from './graph.js';
 import { startQueue, flush, pill, explain, markOk, markFail, net } from './sync.js';
@@ -160,7 +159,7 @@ function viewIntro() {
   const first = C.byId[myRoute()[0]];
   return h('div', { class: 'stack' },
     h('div', null,
-      h('div', { class: 'eyebrow' }, `Tým ${S.tym} – varianta ${variant()}`),
+      h('div', { class: 'eyebrow' }, `Tým ${S.tym} – ${cls().label}`),
       h('h1', { class: 'title' }, 'Příchozí zpráva'),
       h('p', { class: 'sub' }, 'Kdo drží tablet, čte nahlas.'),
       h('hr', { class: 'rule' })),
@@ -223,97 +222,36 @@ function viewTask() {
   });
 }
 
-const MINI_LABEL = { foto: 'Foto', video: 'Video', text: 'Napsat', akce: 'Akce' };
-
-function miniBox(st, id, mini) {
-  const box = h('div', { class: 'box' }, h('h4', null, 'Mini-akce – vyberte si jednu'));
-  const options = h('div', { class: 'options' }, st.miniAkce.map((m, i) => h('button', {
-    type: 'button', class: 'option', role: 'radio', 'aria-checked': String(mini.choice === i), disabled: mini.done || undefined,
-    onclick: async () => { S.mini[id] = { ...S.mini[id], choice: i }; await save(); render({ keepScroll: true }); },
-  }, h('span', { class: 'radio', 'aria-hidden': 'true' }), h('span', { class: 'grow' }, m.text), h('span', { class: 'tag' }, MINI_LABEL[m.type] || ''))));
-  box.append(options);
-  if (mini.choice === undefined) return box;
-  const m = st.miniAkce[mini.choice];
-  const prefix = `${S.setupAt}|${id}|${mini.choice}|`;
-  const finish = async (extra = {}) => { S.mini[id] = { ...S.mini[id], ...extra, done: true }; await save(); render({ keepScroll: true }); };
-
-  if (mini.done) {
-    if (m.type === 'foto' || m.type === 'video') box.append(mediaControl({ type: m.type, prefix, disabled: true }));
-    if (m.type === 'text' && mini.text) box.append(h('p', { class: 'mini-text' }, `„${mini.text}“`));
-    box.append(h('p', { class: 'done-line' }, h('span', { class: 'mark ok', 'aria-hidden': 'true' }), mini.skipped ? 'Mini-akce hotová (bez fotky).' : 'Mini-akce hotová.'));
-    return box;
-  }
-  if (m.type === 'foto' || m.type === 'video') {
-    const done = h('button', { class: 'btn primary wide', disabled: true, onclick: () => finish() }, 'Hotovo');
-    const note = h('p', { class: 'small muted' }, m.type === 'video' ? 'Hotovo půjde, až bude video v tabletu.' : 'Hotovo půjde, až bude fotka v tabletu.');
-    box.append(
-      mediaControl({ type: m.type, prefix, onChange: (n) => { done.disabled = !n; note.hidden = !!n; } }),
-      done, note,
-      h('button', { class: 'linkish', onclick: () => finish({ skipped: true }) }, m.type === 'video' ? 'Video nejde natočit? Pokračovat bez videa' : 'Fotoaparát nejde? Pokračovat bez fotky'));
-    box.append(h('p', { class: 'small muted' }, 'Fotky a videa zůstávají jen v tomto tabletu.'));
-  } else if (m.type === 'text') {
-    const ta = h('textarea', { rows: 3, placeholder: 'Napište sem aspoň dvě slova.' });
-    ta.value = mini.text || '';
-    const err = h('p', { class: 'form-err', hidden: true }, 'Napište aspoň dvě slova.');
-    ta.addEventListener('input', () => { err.hidden = true; S.mini[id] = { ...S.mini[id], text: ta.value }; save(); });
-    box.append(ta, err, h('button', {
-      class: 'btn primary wide', onclick: () => { if (wordCount(ta.value) < 2) { err.hidden = false; return; } finish({ text: ta.value }); },
-    }, 'Hotovo'));
-  } else {
-    box.append(h('button', { class: 'btn primary wide', onclick: () => finish() }, 'Hotovo'));
-  }
-  return box;
-}
-
 function viewReward() {
   const id = S.current;
   const st = C.byId[id];
   const d = S.done[id];
-  const mini = S.mini[id] || {};
   const kq = keyQuestionFor(st, S.trida);
   const after = afterCorrectText(fieldsOf(st, variant(), S.trida));
   const next = nextStation();
-  const wrap = h('div', { class: 'stack' });
-
-  const miniEl = miniBox(st, id, mini);
-
-  const add = (...nodes) => wrap.append(...nodes.filter(Boolean));
-  add(
+  return h('div', { class: 'stack' }, ...[
     h('div', null,
       h('div', { class: 'eyebrow' }, `${st.place} – hotovo`),
       h('h1', { class: 'title' }, st.title),
-      h('p', { class: 'sub' }, d.rescue ? 'Stanoviště uznáno záchrannou kartou.' : 'Oprava je v paměti ROLNIČKY.'),
       h('hr', { class: 'rule' })),
     rolnicka(d.rescue ? 'Záchranná karta přijata. Oprava nahrána. Příště to zvládnete sami. Asi.' : MSG.ok, after ? h('p', { class: 'voice-text' }, after) : null),
     kq ? h('div', { class: 'box dashed' }, h('h4', null, 'Klíčové číslo'), h('p', { class: 'big-num num' }, String(kq.answer)), h('p', null, kq.note)) : null,
-    h('div', { class: 'box fill aunas' }, h('h4', null, 'A u nás? – Přečtěte nahlas'), h('p', { class: 'aunas-text' }, st.auNas)),
-    miniEl,
-  );
-
-  if (mini.done) {
-    add(
-      rolnicka(MSG.piece,
-        h('div', { class: 'piece' }, d.piece ? d.piece : h('span', { class: 'piece-none' }, 'Tentokrát bez písmene.')),
-        h('p', { class: 'small dim' }, `Máte ${dilky(S.order.length)} z ${C.ids.length}.`)),
-      slots(),
-      h('div', { class: 'box handover' }, h('span', { class: 'turn-left', 'aria-hidden': 'true' }), h('b', null, 'Předejte tablet tomu, kdo stojí vlevo.')),
-      next
-        ? h('div', { class: 'stack-s' },
-          h('div', { class: 'destination small' }, h('span', { class: 'dest-arrow', 'aria-hidden': 'true' }),
-            h('div', null, h('div', { class: 'muted small' }, 'Další místo'), h('b', { class: 'place' }, C.byId[next].place), h('div', { class: 'muted' }, C.byId[next].title))),
-          h('button', { class: 'btn primary wide xl', onclick: async () => { S.stage = 'go'; S.current = null; await save(); render(); } }, 'Jdeme na další místo'))
-        : h('button', { class: 'btn primary wide xl', onclick: async () => { S.stage = 'final'; S.current = null; await save(); render(); } }, 'Dokončit misi'),
-    );
-  } else {
-    add(h('p', { class: 'muted small' }, 'Dílek kódu dostanete po mini-akci.'));
-  }
-  return wrap;
+    rolnicka(MSG.piece,
+      h('div', { class: 'piece' }, d.piece ? d.piece : h('span', { class: 'piece-none' }, 'Tentokrát bez písmene.')),
+      h('p', { class: 'small dim' }, `Máte ${dilky(S.order.length)} z ${C.ids.length}.`)),
+    slots(),
+    h('div', { class: 'box handover' }, h('span', { class: 'turn-left', 'aria-hidden': 'true' }), h('b', null, 'Předejte tablet tomu, kdo stojí vlevo.')),
+    next
+      ? h('div', { class: 'stack-s' },
+        h('div', { class: 'destination small' }, h('span', { class: 'dest-arrow', 'aria-hidden': 'true' }),
+          h('div', null, h('div', { class: 'muted small' }, 'Další místo'), h('b', { class: 'place' }, C.byId[next].place), h('div', { class: 'muted' }, C.byId[next].title))),
+        h('button', { class: 'btn primary wide xl', onclick: async () => { S.stage = 'go'; S.current = null; await save(); render(); } }, 'Jdeme na další místo'))
+      : h('button', { class: 'btn primary wide xl', onclick: async () => { S.stage = 'final'; S.current = null; await save(); render(); } }, 'Dokončit misi'),
+  ].filter(Boolean));
 }
 
 function viewFinal() {
   const c = cls();
-  const galleryBox = h('div');
-  gallery(`${S.setupAt}|`).then((g) => { if (g) galleryBox.replaceChildren(h('div', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, 'Vaše fotky a videa')), g)); });
   const word = teamWord(c, S.tym);
   return h('div', { class: 'stack' },
     h('div', null,
@@ -325,8 +263,7 @@ function viewFinal() {
       h('div', { class: 'eyebrow' }, 'Vaše zašifrované slovo'),
       h('div', { class: 'word' }, word),
       h('div', { class: 'word-pos' }, `Ve větě patří na ${S.tym}. místo (z ${c.words.length})`)),
-    slots(),
-    galleryBox);
+    slots());
 }
 
 // ---------- banner: nová hra ----------
@@ -474,7 +411,7 @@ function setupDialog(pre = {}) {
         h('div', { class: 'field' }, h('span', { class: 'muted' }, 'Číslo týmu'),
           h('div', { class: 'team-grid' }, Array.from({ length: c.teams }, (_, i) => i + 1).map((n) => h('button', {
             type: 'button', class: 'team-btn', 'aria-pressed': String(n === tym), onclick: () => { tym = n; draw(); },
-          }, h('b', { class: 'num' }, String(n)), h('small', null, `varianta ${variantOf(n)}`))))),
+          }, h('b', { class: 'num' }, String(n)))))),
         h('button', {
           class: 'btn primary wide xl', disabled: !tym || undefined,
           onclick: async () => {
@@ -511,7 +448,7 @@ async function openAdmin() {
     const remaining = S.tym ? myRoute().filter((id) => !S.done[id]) : [];
     return [
       h('h2', { class: 'dlg-title' }, 'Správa tabletu'),
-      S.tym ? h('p', { class: 'dlg-text' }, `Tým ${S.tym}, ${c?.label}, varianta ${variant()}; hotovo ${S.order.length} z ${C.ids.length}.`) : null,
+      S.tym ? h('p', { class: 'dlg-text' }, `Tým ${S.tym}, ${c?.label}; hotovo ${S.order.length} z ${C.ids.length}.`) : null,
       h('div', { class: 'box fill small' },
         h('div', null, 'SharePoint: ', h('b', null, auth.enabled ? (auth.account ? (auth.needsLogin ? 'přihlášení vypršelo' : auth.email) : 'nepřihlášeno') : 'vypnuto v config.js')),
         h('div', null, 'Hra: ', h('span', { class: 'num' }, S.gameId || '–')),
@@ -655,7 +592,7 @@ function openTestPanel() {
       const st = S.remote && S.remote.hra === S.gameId ? S.remote : null;
       const remoteAct = async (fields, msg) => {
         if (!ready) return;
-        ensureTestGame(S.trida, stavFields);
+        ensureTestGame(S.trida);
         if (!patchActive(fields)) { toast('Testovací hra neexistuje.'); return; }
         toast(msg); close(); pollNow();
       };
@@ -668,12 +605,12 @@ function openTestPanel() {
         h('div', { class: 'seg' }, C.classIds.map((cid) => h('button', { type: 'button', 'aria-pressed': String(cid === previewTrida), onclick: () => { previewTrida = cid; draw(); } }, C.classes[cid].label))),
         h('div', { class: 'preview-grid' }, C.stations.map((x) => h('div', { class: 'preview-row' },
           h('span', { class: 'grow' }, h('b', null, x.title), h('small', { class: 'muted' }, ` – ${x.place}`)),
-          ['A', 'B'].map((v) => h('button', { class: 'btn small', onclick: () => { preview = { id: x.id, variant: v, trida: previewTrida }; close(); render(); } }, v))))),
+          h('button', { class: 'btn small', onclick: () => { preview = { id: x.id, variant: 'A', trida: previewTrida }; close(); render(); } }, 'Otevřít')))),
 
         h('div', { class: 'section-head' }, h('h2', null, 'Hra tohoto tabletu')),
         ready
           ? h('div', { class: 'stack-s' },
-            h('p', { class: 'small' }, `Tým ${S.tym}, ${cls().label}, varianta ${variant()}. Ťuknutím „Naskenovat“ zkusíte i špatné stanoviště.`),
+            h('p', { class: 'small' }, `Tým ${S.tym}, ${cls().label}. Ťuknutím „Naskenovat“ zkusíte i špatné stanoviště.`),
             h('div', { class: 'preview-grid' }, myRoute().map((sid, i) => h('div', { class: 'preview-row' },
               h('span', { class: `mark ${S.done[sid] ? 'ok' : sid === nextStation() ? 'wait' : 'opt'}`, 'aria-hidden': 'true' }),
               h('span', { class: 'grow' }, `${i + 1}. ${C.byId[sid].title}`),
@@ -724,7 +661,7 @@ function viewPreview() {
   const top = h('div', { class: 'btn-row preview-nav' },
     h('button', { class: 'back linkish-strong', onclick: openTestPanel }, 'Testovací panel'),
     h('span', { class: 'spacer' }),
-    h('span', { class: 'tag' }, `Náhled – ${C.classes[p.trida]?.label} – varianta ${p.variant}`));
+    h('span', { class: 'tag' }, `Náhled – ${C.classes[p.trida]?.label}`));
   if (p.result) {
     const kq = keyQuestionFor(st, p.trida);
     const after = afterCorrectText(fieldsOf(st, p.variant, p.trida));
@@ -732,13 +669,10 @@ function viewPreview() {
       h('div', null, h('div', { class: 'eyebrow' }, `${st.place} – hotovo`), h('h1', { class: 'title' }, st.title), h('hr', { class: 'rule' })),
       rolnicka(MSG.ok, after ? h('p', { class: 'voice-text' }, after) : null),
       kq ? h('div', { class: 'box dashed' }, h('h4', null, 'Klíčové číslo'), h('p', { class: 'big-num num' }, String(kq.answer)), h('p', null, kq.note)) : null,
-      h('div', { class: 'box fill aunas' }, h('h4', null, 'A u nás? – Přečtěte nahlas'), h('p', { class: 'aunas-text' }, st.auNas)),
-      h('div', { class: 'box' }, h('h4', null, 'Mini-akce (v náhledu jen přehled)'),
-        h('ul', { class: 'mini-list' }, st.miniAkce.map((m) => h('li', null, m.text, ' ', h('span', { class: 'tag' }, MINI_LABEL[m.type]))))),
       rolnicka(MSG.piece),
       h('div', { class: 'btn-col' },
         h('button', { class: 'btn primary wide xl', onclick: () => { preview = { id: nextId, variant: p.variant, trida: p.trida }; render(); } }, `Další v náhledu: ${C.byId[nextId].title}`),
-        h('button', { class: 'btn wide', onclick: () => { preview = { id: p.id, variant: p.variant === 'A' ? 'B' : 'A', trida: p.trida }; render(); } }, `Stejné stanoviště, varianta ${p.variant === 'A' ? 'B' : 'A'}`),
+        h('button', { class: 'btn wide', onclick: () => { preview = { id: p.id, variant: 'A', trida: p.trida }; render(); } }, 'Zkusit stanoviště znovu'),
         h('button', { class: 'btn ghost wide', onclick: () => { preview = null; render(); } }, 'Ukončit náhled')));
   }
   return h('div', { class: 'stack' }, top, taskView({

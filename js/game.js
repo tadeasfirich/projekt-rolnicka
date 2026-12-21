@@ -10,7 +10,8 @@ export const TYPE_LABEL = {
   fotka: 'Pátrání podle fotky',
   zdroje: 'Dva zdroje se hádají',
   hledani: 'Pátrání na internetu',
-  video: 'Video a dohledání',
+  plakat: 'Čtení plakátu',
+  video: 'Video a mapa',
 };
 
 export const MSG = {
@@ -29,7 +30,7 @@ export const MSG = {
 export function normalizeStations(list) {
   return list.map((st) => {
     const A = st.variants.A;
-    const B = { ...st.variants.B };
+    const B = { ...(st.variants.B || A) }; // jedna sada otázek pro všechny týmy: B = A
     for (const [k, v] of Object.entries(B)) {
       if (typeof v === 'string' && /stejn/i.test(v) && A[k] !== undefined && typeof A[k] !== 'string') B[k] = A[k];
     }
@@ -58,6 +59,7 @@ export function sampleAnswers(fields, { wrong = false } = {}) {
       a[f.key] = wrong ? parts.find((i) => i !== f.correct) : f.correct;
     } else if (f.kind === 'keywords') a[f.key] = wrong ? 'nevím' : f.keywords[0];
     else if (f.kind === 'number') a[f.key] = String(wrong ? f.correct + 1 : f.correct);
+    else if (f.kind === 'map') a[f.key] = { nearest: wrong ? 'Madrid' : f.target, x: 0, y: 0 };
   }
   return a;
 }
@@ -128,8 +130,8 @@ export function matchesKeywords(answer, keywords) {
 }
 
 export function keyQuestionFor(station, trida) {
-  const kq = station.keyQuestion;
-  return kq && String(kq.class) === String(trida) ? kq : null;
+  const list = station.keyQuestions || (station.keyQuestion ? [station.keyQuestion] : []);
+  return list.find((kq) => String(kq.class) === String(trida)) || null;
 }
 
 // Popis všech polí úkolu – jednotně pro vykreslení, kontrolu i uložení.
@@ -140,11 +142,11 @@ export function fieldsOf(station, variant, trida) {
   switch (station.type) {
     case 'tvrzeni':
       f.push({ key: 'part', kind: 'parts', label: 'Ťukněte na část, která je špatně.', statement: v.statement, correct: v.wrongPart });
-      f.push({ key: 'fix', kind: 'free', label: v.fixLabel });
+      if (v.fixLabel) f.push({ key: 'fix', kind: 'free', label: v.fixLabel });
       break;
     case 'vyber':
       f.push({ key: 'choice', kind: 'choice', label: v.question, options: v.options, correct: v.correct });
-      f.push({ key: 'reason', kind: 'free', label: v.reasonLabel });
+      if (v.reasonLabel) f.push({ key: 'reason', kind: 'free', label: v.reasonLabel });
       break;
     default: {
       // fotka, hledani, zdroje, video: obecný seznam polí (+ starší zápis step1/step2/extra)
@@ -168,6 +170,7 @@ export function fieldsOf(station, variant, trida) {
 function spec(x, key) {
   const base = { key, label: x.label || x.question, after: x.after !== undefined && x.after !== null ? `f${x.after}` : null };
   if (x.free) return { ...base, kind: 'free' };
+  if (x.map) return { ...base, kind: 'map', map: x.map, target: x.target };
   if (x.options) return { ...base, kind: 'choice', options: x.options, correct: x.correct, afterCorrect: x.afterCorrect };
   if (x.number !== undefined) return { ...base, kind: 'number', correct: Number(x.number), note: x.note };
   return { ...base, kind: 'keywords', keywords: x.keywords || [] };
@@ -175,6 +178,7 @@ function spec(x, key) {
 
 export function fieldCorrect(f, a) {
   if (f.kind === 'free') return wordCount(a) >= 2;
+  if (f.kind === 'map') return !!a && a.nearest === f.target;
   if (f.kind === 'choice' || f.kind === 'parts') return a !== undefined && a !== null && a !== '' && Number(a) === Number(f.correct);
   if (f.kind === 'number') return a !== undefined && a !== null && String(a).trim() !== '' && Number(String(a).replace(',', '.')) === f.correct;
   return !!String(a ?? '').trim() && matchesKeywords(a, f.keywords);
@@ -197,7 +201,10 @@ export function checkAnswers(fields, answers) {
   for (const f of fields) {
     const a = answers?.[f.key];
     if (fieldHidden(f, fields, answers)) continue; // skryté pole se hodnotí, až se ukáže
-    if (f.kind === 'free') {
+    if (f.kind === 'map') {
+      if (!a) missing.push(f.key);
+      else if (!fieldCorrect(f, a)) wrong.push(f.key);
+    } else if (f.kind === 'free') {
       if (wordCount(a) < 2) missing.push(f.key);
     } else if (f.kind === 'choice' || f.kind === 'parts') {
       if (a === undefined || a === null || a === '') missing.push(f.key);
@@ -219,6 +226,7 @@ export function describeAnswers(fields, answers) {
     let a = answers?.[f.key];
     if ((f.kind === 'choice') && a !== undefined && a !== null && a !== '') a = f.options[Number(a)];
     if (f.kind === 'parts' && a !== undefined && a !== null && a !== '') a = stripBrackets(f.statement[Number(a)]);
+    if (f.kind === 'map' && a) a = `špendlík u: ${a.nearest}`;
     return { otazka: f.label, odpoved: a === undefined || a === null ? '' : String(a), volna: f.kind === 'free' };
   });
 }

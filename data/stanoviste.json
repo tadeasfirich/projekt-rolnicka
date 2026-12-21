@@ -3,11 +3,11 @@
     "id": "poleno",
     "code": "PLNO",
     "place": "Chodba v přízemí",
-    "title": "Katalánsko – Vánoce ze záchodu",
+    "title": "Katalánsko – Vánoce jinak",
     "type": "tvrzeni",
     "variants": {
       "A": {
-        "prompt": "Tohle tvrzení mi dala ROLNIČKA. Ověřte, jestli je správné, a popište, kde se mýlí.",
+        "prompt": "Tohle tvrzení mi dala ROLNIČKA. Podle plakátu najděte, kde se mýlí.",
         "statement": [
           "Katalánské děti mají poleno ",
           "[celý prosinec zavřené ve sklepě]",
@@ -17,60 +17,12 @@
           "[ono jim vykaká dárky]",
           "."
         ],
-        "wrongPart": 1,
-        "fixLabel": "Jak to je doopravdy? Napište vlastními slovy.",
-        "images": [
-          {
-            "src": "data/img/poleno-tio.jpg",
-            "alt": "Fotka: katalánské vánoční poleno",
-            "credit": "Foto: Slastic, volné dílo, Wikimedia Commons"
-          },
-          {
-            "src": "data/img/poleno-tio-2.jpg",
-            "alt": "Fotka: katalánské vánoční poleno na ulici",
-            "credit": "Foto: ElleAnónime, CC0, Wikimedia Commons"
-          }
-        ]
-      },
-      "B": {
-        "prompt": "Tohle tvrzení mi dala ROLNIČKA. Ověřte, jestli je správné, a popište, kde se mýlí.",
-        "statement": [
-          "Figurka caganer stojí v betlému ",
-          "[hned vepředu u Ježíška]",
-          ", protože ",
-          "[má přinést štěstí]",
-          "."
-        ],
-        "wrongPart": 1,
-        "fixLabel": "Kde caganer doopravdy bývá? Napište vlastními slovy.",
-        "images": [
-          {
-            "src": "data/img/caganer.jpg",
-            "alt": "Fotka: figurka caganer",
-            "credit": "Foto: Roeland P., CC BY-SA 3.0, Wikimedia Commons"
-          },
-          {
-            "src": "data/img/caganer-betlem.jpg",
-            "alt": "Fotka: betlém v Barceloně",
-            "credit": "Foto: Slastic, volné dílo, Wikimedia Commons"
-          }
-        ]
+        "wrongPart": 1
       }
     },
-    "hint": "Přečtěte si plakát ještě jednou: co s polenem děti dělají celý prosinec? A kde je caganer schovaný?",
-    "auNas": "Do betléma dáváme pastýře a ovečky a dárky nosí Ježíšek, kterého nikdo nevidí.",
-    "miniAkce": [
-      {
-        "type": "foto",
-        "text": "Na chodbě je schovaná malá kartička s caganerem. Najděte ji, vyfoťte a nechte ji na místě."
-      },
-      {
-        "type": "text",
-        "text": "Vymyslete, co by u vás doma řekli na kakající figurku v betlému. Jedna věta."
-      }
-    ],
+    "hint": "Přečtěte si na plakátu, co děti s polenem dělají od 8. prosince.",
     "rescue": "Co dělají katalánské děti o Vánocích s polenem? (Tlučou do něj holí, aby vykakalo dárky.)",
-    "teacherNote": "A: chyba „ve sklepě“ – krmí ho a přikrývají dekou. B: chyba „vepředu“ – caganer je schovaný v koutě a děti ho hledají.",
+    "teacherNote": "Chyba: „celý prosinec zavřené ve sklepě“ – děti ho od 8. prosince krmí a přikrývají dekou.",
     "poster": {
       "lead": "V Katalánsku nenosí dárky Ježíšek, ale poleno. A v betlému se schovává panáček, který… posuďte sami.",
       "photos": [
@@ -100,77 +52,63 @@
     }
   },
   {
-    "id": "krampus",
-    "code": "KRMP",
+    "id": "kocka",
+    "code": "KCKA",
     "place": "Chodba v 1. patře",
-    "title": "Rakousko – Krampus",
-    "type": "vyber",
-    "media": {
-      "label": "Pustit video z průvodu (20 s)",
-      "url": "https://www.euronews.com/video/2024/12/02/devilish-creatures-take-over-streets-of-hollabrunn-in-austria"
-    },
+    "title": "Jólakötturinn – Vánoční kočka",
+    "type": "plakat",
     "variants": {
       "A": {
-        "question": "Proč chodí Krampus s Mikulášem?",
-        "options": [
-          "Mikuláš je světec a trestat se k němu nehodí, proto má pomocníka na zlobivé",
-          "Krampus je Mikulášův bratr",
-          "Krampus nosí dárky a Mikuláš trestá"
-        ],
-        "correct": 0,
-        "reasonLabel": "Jednou větou: podle čeho jste se rozhodli?"
-      },
-      "B": {
-        "question": "Co podle místní tradice dělají průvody Krampusů?",
-        "options": [
-          "Zahánějí zlo",
-          "Vybírají peníze na dárky",
-          "Hlídají Mikuláše"
-        ],
-        "correct": 0,
-        "reasonLabel": "Jednou větou: podle čeho jste se rozhodli?"
+        "intro": "Podle mých dat jsou kočky o Vánocích jen mazlíčci pod stromečkem. Na Islandu prý ale chodí úplně jiná kočka. Prověřte ji.",
+        "fields": [
+          {
+            "label": "Jak Vánoční kočka podle pověsti vypadá?",
+            "options": [
+              "Obrovská černá kočka, větší než dům, se svítícíma očima",
+              "Malé bílé kotě s červenou mašlí",
+              "Mourovatá kočka s rohy a se zvonci"
+            ],
+            "correct": 0
+          },
+          {
+            "label": "Koho podle pověsti sežere?",
+            "options": [
+              "Toho, kdo na Vánoce nedostal nic nového na sebe",
+              "Zlobivé děti, které nejedí zeleninu",
+              "Toho, kdo nenechá na okně botu"
+            ],
+            "correct": 0
+          }
+        ]
       }
     },
-    "keyQuestion": {
-      "class": "2",
-      "question": "Kolikátého prosince večer chodí Krampus?",
-      "answer": 5,
-      "note": "Tohle číslo si zapamatujte. Na konci bude potřeba."
-    },
-    "hint": "Na plakátu je, kdo hodné děti odmění a kdo zlobivé straší, a co dělají průvody podle místní tradice.",
-    "auNas": "Náš čert chodí s Mikulášem stejný večer.",
-    "miniAkce": [
-      {
-        "type": "foto",
-        "text": "Nejstrašidelnější krampusí fotka týmu – bez násilností."
-      },
-      {
-        "type": "text",
-        "text": "Najděte tři rozdíly mezi Krampusem a naším čertem a napište je."
-      }
-    ],
-    "rescue": "Kdy chodí Krampus? (Večer 5. prosince, s Mikulášem.)",
-    "teacherNote": "A: první možnost. B: zahánějí zlo. Klíč pro třídu 2: 5.",
+    "hint": "Na plakátu je, jak kočka vypadá a koho hledá.",
+    "rescue": "Koho sežere islandská Vánoční kočka? (Toho, kdo na Vánoce nedostal nic nového na sebe.)",
+    "teacherNote": "Obrovská černá kočka, větší než dům, se svítícíma očima. Sežere toho, kdo na Vánoce nedostal nic nového na sebe – sedláci tím motivovali čeledíny dokončit před zimou práci s vlnou. NIKDY nezjišťujte, kdo má na sobě něco nového.",
     "poster": {
-      "lead": "V Rakousku a v Alpách nechodí s Mikulášem čert, ale Krampus – chlupatý, s rohy, s maskou a se zvonci.",
+      "lead": "Na Islandu chodí o Vánocích kočka. Ale rozhodně ne taková, kterou byste chtěli pohladit.",
       "photos": [
         {
-          "src": "data/img/krampus.jpg",
-          "credit": "MatthiasKabel, CC BY 2.5"
+          "src": "data/img/kocka.jpg",
+          "credit": "Doc Taxon, CC0"
+        },
+        {
+          "src": "data/img/kocka-reykjavik.jpg",
+          "credit": "Christine Rondeau, CC BY 2.0"
         }
       ],
       "blocks": [
         {
-          "h": "Kdy chodí",
-          "p": "Večer 5. prosince, v noci před svátkem svatého Mikuláše. Té noci se říká Krampusnacht – Krampusova noc."
+          "h": "Jak vypadá",
+          "p": "Obrovská černá kočka, prý větší než dům. Má svítící oči a srst ostrou jako jehly. Na Štědrý večer slídí po zasněžené krajině a nakukuje do oken. V Reykjavíku z ní o Vánocích svítí obří socha ze světýlek."
         },
         {
-          "h": "Kdo koho",
-          "p": "Svatý Mikuláš hodné děti odmění. Trestat a strašit zlobivé děti se k laskavému světci nehodí – na to má pomocníka. Krampuse."
+          "h": "Koho hledá",
+          "p": "Kdo na Vánoce nedostal nic nového na sebe – třeba aspoň ponožky – toho prý sežere."
         },
         {
-          "h": "Krampuslauf – běh Krampusů",
-          "p": "Městy a vesnicemi procházejí průvody desítek Krampusů s vyřezávanými dřevěnými maskami. Podle místní tradice tím zahánějí zlo a zimu."
+          "h": "Proč si to lidé vymysleli",
+          "p": "Sedláci tím strašili čeledíny: kdo pomohl před zimou zpracovat vlnu, dostal nové oblečení. Kdo lenošil, nedostal nic."
         }
       ]
     }
@@ -183,7 +121,7 @@
     "type": "fotka",
     "variants": {
       "A": {
-        "intro": "ROLNIČKA má v paměti fotky z plakátu, ale ztratila k nim popisek.",
+        "intro": "ROLNIČKA má v paměti fotky z plakátu, ale ztratila k nim popisek. Kde to je?",
         "fields": [
           {
             "label": "Ve které zemi to je?",
@@ -191,75 +129,13 @@
               "rumun",
               "romania"
             ]
-          },
-          {
-            "label": "Proč se lidé převlékají za medvědy?",
-            "free": true
-          }
-        ]
-      },
-      "B": {
-        "intro": "ROLNIČKA má v paměti fotky z plakátu, ale ztratila k nim popisek.",
-        "fields": [
-          {
-            "label": "Ve které zemi to je?",
-            "keywords": [
-              "rumun",
-              "romania"
-            ]
-          },
-          {
-            "label": "Výborně. A jak se ten zvyk jmenuje?",
-            "keywords": [
-              "urs",
-              "medved",
-              "bear"
-            ],
-            "after": 0
-          },
-          {
-            "label": "Kdy v roce se to děje?",
-            "keywords": [
-              "vanoc",
-              "novy rok",
-              "noveho roku",
-              "silvestr",
-              "prosin"
-            ]
-          },
-          {
-            "label": "Co se během tance stane s „medvědy“?",
-            "free": true
           }
         ]
       }
     },
-    "hint": "Hledejte podle obrázku: podržte prst na fotce a zvolte „Hledat obrázek pomocí Google“ (Google Lens). Nebo ve vyhledávači ťukněte na ikonu fotoaparátu a vyfoťte fotku z plakátu.",
-    "auNas": "V českém masopustním průvodu chodí taky medvěd, jen až koncem zimy.",
-    "miniAkce": [
-      {
-        "type": "video",
-        "text": "Natočte pětivteřinový medvědí tanec celého týmu."
-      },
-      {
-        "type": "text",
-        "text": "Zjistěte, odkud se tradice vzala, a napište název místa."
-      }
-    ],
+    "hint": "Vyfoťte fotku z plakátu přes Google Lens: ve vyhledávači v tabletu ťukněte na ikonu fotoaparátu.",
     "rescue": "Ve které zemi se lidé o Vánocích převlékají za tančící medvědy? (Rumunsko.)",
-    "teacherNote": "Rumunsko, severovýchod (údolí Trotuș, Comănești), mezi Vánocemi a Novým rokem. Zvyk: Ursul / Dansul ursului (medvědí tanec). Zahánějí zlé duchy a přivolávají štěstí do nového roku. Medvědi během tance „umřou“ a znovu ožijí – starý a nový rok.",
-    "images": [
-      {
-        "src": "data/img/medvedi-1.jpg",
-        "alt": "Fotka z plakátu: průvod lidí v kožešinách",
-        "credit": "Foto: Slaythehousebootsdownfrog, CC BY-SA 4.0, Wikimedia Commons"
-      },
-      {
-        "src": "data/img/medvedi-2.jpg",
-        "alt": "Fotka z plakátu: medvědí hlavy zblízka",
-        "credit": "Foto: Lost.b.f., CC BY-SA 4.0, Wikimedia Commons"
-      }
-    ],
+    "teacherNote": "Rumunsko (severovýchod, Comănești), mezi Vánocemi a Novým rokem; zvyk Ursul – medvědí tanec.",
     "poster": {
       "lead": "ROLNIČKA má v paměti tyhle fotky. Popisek k nim ztratila. Kde to je a co se tu děje?",
       "photos": [
@@ -279,7 +155,7 @@
         },
         {
           "h": "Jak pátrat",
-          "p": "Hledejte podle obrázku. V tabletu v úkolu podržte prst na fotce a zvolte „Hledat obrázek pomocí Google“. Nebo vyfoťte tenhle plakát přes Google Lens."
+          "p": "Hledejte podle obrázku. Otevřete v tabletu vyhledávač, ťukněte na ikonu fotoaparátu (Google Lens) a vyfoťte fotku z plakátu."
         }
       ]
     }
@@ -288,123 +164,131 @@
     "id": "chlapici",
     "code": "CHLP",
     "place": "Šatny",
-    "title": "Island – chlapíci a kočka",
-    "type": "hledani",
+    "title": "Island – 13 vánočních skřítků",
+    "type": "plakat",
     "variants": {
       "A": {
-        "intro": "Podle mých dat nosí na Islandu dárky jeden Ježíšek a kočky jsou jen domácí mazlíčci. Prý tam ale chodí celá parta chlapíků a k tomu obří Vánoční kočka. Prověřte to.",
+        "intro": "Podle mých dat nosí na Islandu dárky jeden Ježíšek. Prý jich tam ale chodí třináct – každý den jiný. Kdo přijde dnes?",
         "fields": [
           {
-            "label": "Kolik je islandských vánočních chlapíků?",
-            "number": 13
-          },
-          {
-            "label": "Co dostane zlobivé dítě do boty, kterou nechá na okně?",
-            "keywords": [
-              "brambor",
-              "potato"
-            ]
-          },
-          {
-            "label": "Proč měla Vánoční kočka žrát lidi bez nového oblečení?",
-            "options": [
-              "Aby lidé před zimou dokončili práci s vlnou",
-              "Kočky nemají rády staré věci",
-              "Aby lidé víc nakupovali"
-            ],
-            "correct": 0
-          },
-          {
-            "label": "Čím se islandské Vánoce nejvíc liší od našich? Jednou větou.",
-            "free": true
-          }
-        ]
-      },
-      "B": {
-        "intro": "Podle mých dat nosí na Islandu dárky jeden Ježíšek a kočky jsou jen domácí mazlíčci. Prý tam ale chodí celá parta chlapíků a k tomu obří Vánoční kočka. Prověřte to.",
-        "fields": [
-          {
-            "label": "Který chlapík přichází dnes, 22. prosince? Napište jeho jméno.",
+            "label": "Který skřítek přichází dnes, 22. prosince? Stačí jméno.",
             "keywords": [
               "gatt",
-              "door",
-              "dver",
+              "cich",
               "cmuch",
-              "cuch"
+              "door",
+              "dver"
             ]
           },
           {
-            "label": "Přesně. A co ten chlapík dělá?",
-            "keywords": [
-              "cich",
-              "cuch",
-              "cmuch",
-              "nos",
-              "vun",
-              "von",
-              "pec",
-              "chleb",
-              "cukrov",
-              "sniff",
-              "smell",
-              "laufa"
-            ],
-            "after": 0
-          },
-          {
-            "label": "Koho podle pověsti sežere Vánoční kočka?",
+            "label": "Co dokáže vyčichat?",
             "options": [
-              "Toho, kdo na Vánoce nedostal nic nového na sebe",
-              "Zlobivé děti, které nejedí zeleninu",
-              "Toho, kdo nenechá na okně botu"
+              "Vůni pečení – hlavně vánočního chleba",
+              "Kouř z komína",
+              "Sníh, který teprve napadne"
             ],
             "correct": 0
-          },
-          {
-            "label": "Čím se islandské Vánoce nejvíc liší od našich? Jednou větou.",
-            "free": true
           }
         ]
       }
     },
-    "keyQuestion": {
-      "class": "1",
-      "question": "Kolik je islandských vánočních chlapíků?",
-      "answer": 13,
-      "note": "Tohle číslo si zapamatujte. Na konci bude potřeba."
-    },
-    "hint": "Hledejte „Yule Lads“ (islandsky Jólasveinar) a „Yule Cat“ (Jólakötturinn). Každý chlapík má svůj den, kdy přichází.",
-    "auNas": "Mikuláš nosí zlobivým dětem uhlí a brambory.",
-    "miniAkce": [
+    "keyQuestions": [
       {
-        "type": "foto",
-        "text": "Postavte boty celého týmu do řady jako na islandský parapet a vyfoťte je. Jen svoje boty."
+        "class": "1",
+        "question": "Kolik je islandských vánočních skřítků?",
+        "answer": 13,
+        "note": "Tohle číslo si zapamatujte. Na konci bude potřeba."
       },
       {
-        "type": "text",
-        "text": "Vymyslete jméno pro čtrnáctého islandského chlapíka a napište, jakou dělá lumpárnu."
+        "class": "2",
+        "question": "Kolikátého prosince přichází první skřítek?",
+        "answer": 12,
+        "note": "Tohle číslo si zapamatujte. Na konci bude potřeba."
       }
     ],
-    "rescue": "Kolik je islandských vánočních chlapíků? (13.)",
-    "teacherNote": "A: 13 chlapíků (Jólasveinar), zlobivé dítě dostane do boty bramboru; kočka – aby lidé před zimou dokončili práci s vlnou (kdo pracoval, dostal nové oblečení). B: 22. 12. přichází Gáttaþefur (Čmuchal u dveří) – obřím nosem čmuchá vůni pečení (laufabrauð). Kočka sežere toho, kdo nedostal nic nového na sebe. Klíč pro třídu 1: 13. NIKDY nezjišťujte, kdo má na sobě něco nového.",
+    "hint": "Na plakátu najděte dnešní datum – 22. prosince.",
+    "rescue": "Který islandský skřítek chodí 22. prosince? (Čichač u dveří – Gáttaþefur.)",
+    "teacherNote": "22. 12. přichází Gáttaþefur – Čichač u dveří; obrovským nosem vyčichá vůni pečení (vánoční listový chléb). Klíč: třída 1 = 13 (počet skřítků), třída 2 = 12 (první přichází 12. prosince).",
     "poster": {
-      "lead": "Na Islandu nechodí jeden Ježíšek. Chodí celá parta chlapíků – a s nimi obří kočka.",
-      "badge": {
-        "big": "13",
-        "small": "chlapíků z hor"
-      },
-      "blocks": [
+      "lead": "Na Islandu nechodí jeden Ježíšek, ale třináct skřítků. Od 12. prosince přichází každou noc jeden. Děti mu nechávají botu na okně: hodné v ní ráno najdou dárek, zlobivé bramboru.",
+      "table": [
         {
-          "h": "Jólasveinar – vánoční chlapíci",
-          "p": "Třináct bratrů z hor. Od 12. prosince přichází každou noc jeden – a každý má své jméno i svou lumpárnu. Kdo přichází dnes? To zjistěte v tabletu."
+          "date": "12. 12.",
+          "is": "Stekkjastaur",
+          "cz": "Ovčí kolík",
+          "does": "Trápí ovce a snaží se pít jejich mléko."
         },
         {
-          "h": "Bota na okně",
-          "p": "Děti dávají na parapet botu. Hodné dítě v ní ráno najde drobný dárek, zlobivé dítě bramboru."
+          "date": "13. 12.",
+          "is": "Giljagaur",
+          "cz": "Strašák z rokle",
+          "does": "Číhá v roklích a vplíží se do kravína."
         },
         {
-          "h": "Jólakötturinn – Vánoční kočka",
-          "p": "Obrovská černá kočka slídí v zimě po krajině. Kdo na Vánoce nedostal nic nového na sebe, toho prý sežere. Sedláci tím strašili čeledíny: kdo pomohl před zimou zpracovat vlnu, dostal nové oblečení."
+          "date": "14. 12.",
+          "is": "Stúfur",
+          "cz": "Prcek",
+          "does": "Krade pánve a vyškrabuje připálené zbytky."
+        },
+        {
+          "date": "15. 12.",
+          "is": "Þvörusleikir",
+          "cz": "Lízač vařeček",
+          "does": "Olizuje dřevěné vařečky."
+        },
+        {
+          "date": "16. 12.",
+          "is": "Pottasleikir",
+          "cz": "Lízač hrnců",
+          "does": "Vylizuje hrnce, které nikdo nehlídá."
+        },
+        {
+          "date": "17. 12.",
+          "is": "Askasleikir",
+          "cz": "Lízač misek",
+          "does": "Schovává se pod postelí a krade misky s jídlem."
+        },
+        {
+          "date": "18. 12.",
+          "is": "Hurðaskellir",
+          "cz": "Prásk dveřmi",
+          "does": "Celou noc bouchá dveřmi a nikoho nenechá spát."
+        },
+        {
+          "date": "19. 12.",
+          "is": "Skyrgámur",
+          "cz": "Jedlík skyru",
+          "does": "Miluje skyr, islandský tvaroh."
+        },
+        {
+          "date": "20. 12.",
+          "is": "Bjúgnakrækir",
+          "cz": "Zloděj klobás",
+          "does": "Krade klobásy, které se udí pod střechou."
+        },
+        {
+          "date": "21. 12.",
+          "is": "Gluggagægir",
+          "cz": "Šmírák u okna",
+          "does": "Nakukuje do oken a hledá, co by ukradl."
+        },
+        {
+          "date": "22. 12.",
+          "is": "Gáttaþefur",
+          "cz": "Čichač u dveří",
+          "does": "Obrovským nosem vyčichá vůni pečení, hlavně vánočního chleba."
+        },
+        {
+          "date": "23. 12.",
+          "is": "Ketkrókur",
+          "cz": "Hák na maso",
+          "does": "Hákem krade maso ze spíže a z komína."
+        },
+        {
+          "date": "24. 12.",
+          "is": "Kertasníkir",
+          "cz": "Žebrák o svíčky",
+          "does": "Krade svíčky z loje – ty se dají i jíst."
         }
       ]
     }
@@ -421,7 +305,7 @@
     },
     "variants": {
       "A": {
-        "intro": "ROLNIČKA má tohle video a ví jen, že jde o tradiční zvyk. Kde to je a proč to dělají?",
+        "intro": "ROLNIČKA má tohle video a ví jen, že jde o tradiční zvyk ze Španělska. Kde to je?",
         "fields": [
           {
             "label": "Kde se moučná válka slaví?",
@@ -434,51 +318,17 @@
             "afterCorrect": "Přesně tohle je chyba ROLNIČKY: z jednoho města udělat celou zemi."
           },
           {
-            "label": "Kterého dne v roce se moučná válka koná?",
-            "keywords": [
-              "28"
-            ]
-          },
-          {
-            "label": "Proč to dělají? Napište jednou nebo dvěma větami.",
-            "free": true
-          }
-        ]
-      },
-      "B": {
-        "intro": "ROLNIČKA má tohle video a ví jen, že jde o tradiční zvyk. Kde to je a proč to dělají?",
-        "fields": [
-          {
-            "label": "Kde se moučná válka slaví?",
-            "options": [
-              "V celém Španělsku",
-              "Jen v městečku Ibi",
-              "V Barceloně"
-            ],
-            "correct": 1,
-            "afterCorrect": "Přesně tohle je chyba ROLNIČKY: z jednoho města udělat celou zemi."
-          },
-          {
-            "label": "Proč to dělají a co se ten den děje s vedením města?",
-            "free": true
+            "label": "Zapíchněte špendlík do mapy tam, kde to je.",
+            "map": "spanelsko",
+            "target": "Ibi",
+            "after": 0
           }
         ]
       }
     },
-    "hint": "Hledejte název zvyku: Els Enfarinats. A podívejte se, jaký svátek je 28. prosince.",
-    "auNas": "Představte si, že by školu na jeden den převzali žáci.",
-    "miniAkce": [
-      {
-        "type": "foto",
-        "text": "Najděte Ibi na mapě v tabletu, udělejte snímek obrazovky a nahrajte ho z galerie."
-      },
-      {
-        "type": "text",
-        "text": "Vymyslete jeden směšný zákon, který byste vyhlásili, kdybyste školu na den převzali. Napište ho sem."
-      }
-    ],
+    "hint": "Hledejte název zvyku Els Enfarinats. Jméno městečka najdete ve videu i na internetu.",
     "rescue": "Slaví se moučná válka v celém Španělsku? (Ne, jen v jednom městě, v Ibi.)",
-    "teacherNote": "Ibi u Alicante; Els Enfarinats; 28. prosince, svátek Mláďátek (A má i datum). Předstíraný převrat, na den převezmou město, vymýšlejí směšné zákony a pokuty (peníze na charitu), bojují moukou, vejci a petardami. Asi 200 let.",
+    "teacherNote": "Ibi u Alicante; zvyk Els Enfarinats, 28. prosince. Na mapě je Ibi kousek nad Alicante.",
     "poster": {
       "lead": "O tomhle zvyku má ROLNIČKA jen video. Ví, že je ze Španělska. A to je všechno.",
       "photos": [
@@ -494,7 +344,7 @@
         },
         {
           "h": "Váš úkol",
-          "p": "Pusťte si video v tabletu a pozorně se dívejte. Pak pátrejte na internetu: jak se zvyk jmenuje, kde a kdy se slaví a proč to lidé dělají."
+          "p": "Pusťte si video v tabletu a pozorně se dívejte. Zjistěte, kde se moučná válka slaví, a zapíchněte špendlík do mapy."
         }
       ]
     }
@@ -507,21 +357,7 @@
     "type": "tvrzeni",
     "variants": {
       "A": {
-        "prompt": "Tohle tvrzení mi dala ROLNIČKA. Ověřte, jestli je správné, a popište, kde se mýlí.",
-        "statement": [
-          "Islanďané jedí ",
-          "[23. prosince]",
-          " ",
-          "[kvašeného rejnoka]",
-          ", který ",
-          "[voní jako vánoční cukroví]",
-          "."
-        ],
-        "wrongPart": 5,
-        "fixLabel": "Jak to je doopravdy? Napište vlastními slovy."
-      },
-      "B": {
-        "prompt": "Tohle tvrzení mi dala ROLNIČKA. Ověřte, jestli je správné, a popište, kde se mýlí.",
+        "prompt": "Tohle tvrzení mi dala ROLNIČKA. Podle plakátu najděte, kde se mýlí.",
         "statement": [
           "Kvašený rejnok se jí ",
           "[23. prosince]",
@@ -529,24 +365,12 @@
           "[je to nejdražší sváteční hostina]",
           "."
         ],
-        "wrongPart": 3,
-        "fixLabel": "Proč se rejnok jí doopravdy? Napište vlastními slovy."
+        "wrongPart": 3
       }
     },
-    "hint": "Na plakátu zjistěte, jak rejnok doopravdy voní a jaký den býval 23. prosinec.",
-    "auNas": "I Štědrý den býval postní a kapr je taky ryba.",
-    "miniAkce": [
-      {
-        "type": "text",
-        "text": "Napište ROLNIČCE recenzi rejnoka jednou větou, jako by to byla restaurace."
-      },
-      {
-        "type": "text",
-        "text": "Vymyslete, čím by se dal smrad rejnoka přebít. Jedna věta."
-      }
-    ],
+    "hint": "Na plakátu zjistěte, proč se rejnok jedl zrovna 23. prosince.",
     "rescue": "Čím páchne islandský kvašený rejnok? (Čpavkem.)",
-    "teacherNote": "A: chyba „voní“ – páchne čpavkem. B: chyba v důvodu – 23. prosinec býval postní den a ryba postní jídlo.",
+    "teacherNote": "Chyba v důvodu: 23. prosinec býval postní den, jedla se ryba – a kvašený rejnok bylo levné jídlo chudých rybářů.",
     "poster": {
       "lead": "Den před Štědrým dnem je na Islandu cítit v mnoha domech totéž: kvašený rejnok.",
       "badge": {

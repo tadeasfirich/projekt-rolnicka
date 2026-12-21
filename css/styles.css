@@ -598,3 +598,18 @@ ul.mini-list { display: grid; gap: 6px; }
 .ico-rec { width: 16px; height: 16px; border-radius: 50%; background: currentColor; flex: none; }
 .ico-gal { width: 20px; height: 16px; border: 2.5px solid currentColor; position: relative; flex: none; }
 .ico-gal::after { content: ""; position: absolute; left: 2px; bottom: 1px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 7px solid currentColor; }
+
+/* ---------- mapa na špendlík ---------- */
+.map-ctl { display: grid; gap: 8px; }
+.map-box { border: 2px solid var(--ink); background: var(--fill); touch-action: manipulation; }
+.map-svg { display: block; width: 100%; height: auto; cursor: crosshair; }
+.m-sea { fill: #dfe5f3; }
+.m-other { fill: #eef1f7; stroke: #b9c0ce; }
+.m-es { fill: #ffffff; stroke: #14171f; stroke-linejoin: round; }
+.m-label { font-family: var(--mono); fill: #5a6172; letter-spacing: .12em; }
+.m-label.m-big { fill: #b9c0ce; font-weight: 700; letter-spacing: .3em; }
+.m-city rect { fill: #14171f; }
+.m-city text { font-family: var(--font); font-weight: 700; fill: #14171f; paint-order: stroke; stroke: #fff; stroke-width: .25em; stroke-linejoin: round; }
+.m-pin line { stroke: var(--kobalt); }
+.m-pin circle { fill: var(--kobalt); stroke: #fff; stroke-width: .6; }
+.m-pin circle.tip { fill: #14171f; stroke: none; }

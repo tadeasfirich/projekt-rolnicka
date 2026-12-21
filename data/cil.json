@@ -9,14 +9,14 @@
     "1": {
       "label": "Třída 1",
       "shift": 13,
-      "keyHint": "Kolik je islandských vánočních chlapíků?",
+      "keyHint": "Kolik je islandských vánočních skřítků?",
       "sentence": "SERVER CEKA NA NEJZAZSI TRESNI ZAHRADY",
       "placeReveal": "Záložní server je na třešni v nejzazší části zahrady s hřištěm – nejdál od dveří školy, před budovou družiny."
     },
     "2": {
       "label": "Třída 2",
-      "shift": 5,
-      "keyHint": "Kolikátého prosince večer chodí Krampus?",
+      "shift": 12,
+      "keyHint": "Kolikátého prosince přichází první islandský skřítek?",
       "sentence": "SERVER JE V KERI U SCHODU",
       "placeReveal": "Záložní server je v keři u schodů na dvoře."
     }

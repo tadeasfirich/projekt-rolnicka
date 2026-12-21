@@ -2,7 +2,7 @@
 // Všechno je „nejlepší snaha“: když něco selže, hra jede dál v tabletu a jen se to zkusí znovu.
 
 import { CONFIG, msalConfigured, appBase, isTest } from './config.js';
-import { testSp } from './testsp.js';
+import { testSp, stavFields } from './testsp.js';
 
 const TEST = isTest();
 const TEST_ACCOUNT = { username: 'test@rolnicka.local', name: 'Testovací účet' };
@@ -187,19 +187,7 @@ function stavRow(item) {
   };
 }
 
-export function stavFields(s) {
-  return {
-    Title: s.hra,
-    Hra: s.hra,
-    Trida: String(s.trida),
-    Faze: s.faze,
-    Rozsifrovano: s.rozsifrovano ? 'ano' : 'ne',
-    ...(s.start ? { Start: s.start } : {}),
-    Potvrzeni: s.potvrzeni || '',
-    SvolaniId: s.svolaniId || '',
-    Zachrana: JSON.stringify(s.zachrana || []),
-  };
-}
+export { stavFields };
 
 const realSp = {
   // jeden malý dotaz na jeden řádek – tablety ho volají každé 3 s

@@ -3,6 +3,7 @@
 import { h, rolnicka } from '../ui.js';
 import { TYPE_LABEL, MSG, fieldsOf, checkAnswers, isPart, stripBrackets, sampleAnswers, fieldHidden } from '../game.js';
 import { hintSeconds } from '../config.js';
+import { mapControl } from './mapa.js';
 
 // ctx: { station, variant, trida, draft, attempts, hintAt, hintUsed, step, total,
 //        onDraft(answers), onAttempt(ok, answers) → Promise, onHintStart(), onHintShown(), addTimer(id) }
@@ -62,6 +63,8 @@ export function taskView(ctx) {
         btns.push(b);
         return b;
       }));
+    } else if (f.kind === 'map') {
+      control = mapControl({ value: answers[f.key], onChange: (v) => { answers[f.key] = v; clearFlag(f.key); changed(); } });
     } else if (f.kind === 'free') {
       control = h('textarea', { rows: 3, placeholder: 'Napište aspoň dvě slova.', oninput: (e) => { answers[f.key] = e.target.value; clearFlag(f.key); changed(); } });
       control.value = answers[f.key] || '';
@@ -129,7 +132,7 @@ export function taskView(ctx) {
     if (res.missing.length) {
       for (const k of res.missing) {
         const f = fields.find((x) => x.key === k);
-        flag(k, f.kind === 'free' ? 'Napište aspoň dvě slova.' : f.kind === 'choice' || f.kind === 'parts' ? 'Vyberte jednu možnost.' : 'Doplňte odpověď.');
+        flag(k, f.kind === 'free' ? 'Napište aspoň dvě slova.' : f.kind === 'choice' || f.kind === 'parts' ? 'Vyberte jednu možnost.' : f.kind === 'map' ? 'Zapíchněte špendlík do mapy.' : 'Doplňte odpověď.');
       }
       feedback.replaceChildren(h('p', { class: 'form-err' }, 'Něco chybí. Doplňte označená místa.'));
       marks[res.missing[0]].closest('.q')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -174,7 +177,7 @@ export function taskView(ctx) {
   return h('div', { class: 'task' },
     h('div', { class: 'eyebrow' }, `${station.place} – ${TYPE_LABEL[station.type] || ''}`),
     h('h1', { class: 'title' }, station.title),
-    h('p', { class: 'sub' }, `Stanoviště ${ctx.step} z ${ctx.total} – varianta ${variant}. Kdo drží tablet, čte nahlas.`),
+    h('p', { class: 'sub' }, `Stanoviště ${ctx.step} z ${ctx.total}. Kdo drží tablet, čte nahlas.`),
     h('hr', { class: 'rule' }),
     intro ? rolnicka(intro) : null,
     images,

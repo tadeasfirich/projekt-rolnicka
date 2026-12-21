@@ -1,6 +1,22 @@
 // Testovací „SharePoint“: totéž rozhraní jako skutečný (graph.js → sp), data v localStorage tohoto prohlížeče.
 // Všechny karty se stejnou adresou ho sdílí, takže centrála v jedné kartě svolá tablet v druhé.
 
+// Řádek seznamu Rolnicka_Stav ze stavu hry (stejné pro skutečný i testovací SharePoint)
+export function stavFields(s) {
+  return {
+    Title: s.hra,
+    Hra: s.hra,
+    Trida: String(s.trida),
+    Faze: s.faze,
+    Rozsifrovano: s.rozsifrovano ? 'ano' : 'ne',
+    ...(s.start ? { Start: s.start } : {}),
+    Potvrzeni: s.potvrzeni || '',
+    SvolaniId: s.svolaniId || '',
+    Zachrana: JSON.stringify(s.zachrana || []),
+  };
+}
+
+
 const KEY = 'rolnicka-test-sp';
 const OFF = 'rolnicka-test-offline';
 
@@ -44,11 +60,11 @@ export const testSp = {
     await guard();
     return Object.entries(load().stav).map(([id, it]) => row(id, it));
   },
-  async createGame(fields) {
+  async createGame(s) {
     await guard();
     const db = load();
     const id = String(db.next++);
-    db.stav[id] = { created: new Date().toISOString() + String(db.next).padStart(4, '0'), fields: { ...fields } };
+    db.stav[id] = { created: new Date().toISOString() + String(db.next).padStart(4, '0'), fields: stavFields(s) };
     store(db);
     return id;
   },
@@ -93,7 +109,7 @@ export function patchActive(fields) {
   return true;
 }
 
-export function ensureTestGame(trida, stavFields) {
+export function ensureTestGame(trida) {
   const db = load();
   const active = Object.values(db.stav).find((it) => it.fields.Faze !== 'konec');
   if (active) return active.fields.Hra;
