@@ -76,7 +76,12 @@ async function main() {
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-  initAuth().then(() => { renderPillArea(); poll(); });
+  initAuth().then(() => {
+    renderPillArea();
+    // úvodní obrazovka ukazuje „Přihlásit tablet“ podle stavu přihlášení: po návratu z Microsoftu ji překreslit
+    if (!S.tym || S.stage === 'setup') render();
+    poll();
+  });
   startQueue({ resolveHra: () => S.gameId });
 
   store.onExternalChange(async (key) => { if (key === 'tablet') { await reload(); render(); renderOverlay(); } });
