@@ -9,7 +9,7 @@ Webová aplikace (PWA) pro vánoční QR bojovku 7. ročníku. Šest týmů s ta
 
 - **Testovací režim (bez SharePointu):** <https://tadeasfirich.github.io/projekt-rolnicka/?test=1> a <https://tadeasfirich.github.io/projekt-rolnicka/centrala.html?test=1>
 
-Hra běží celá v tabletu (IndexedDB). Když GitHub neodpovídá, hlásí chybu nebo je Wi-Fi moc slabá, tablet po 2,5 s vezme stránku ze své paměti; funguje i skener QR. **Podmínka: tablet hru aspoň jednou otevřel s internetem.** SharePoint slouží jen jako spojka: přes něj jdou svolání, rozšifrování a záchranné karty z centrály a do něj se ukládají odpovědi. Když SharePoint nebo Wi-Fi vypadne, hraje se dál.
+Hra běží celá v tabletu (IndexedDB). Stránka se vždy otevírá z paměti tabletu a na síť nečeká; funguje i skener QR. **Po změně souborů zvyšte `VERSION` v `sw.js`**, tablety pak novou verzi převezmou při druhém otevření (texty v `data/*.json` a `js/config.js` i bez zvýšení). **Podmínka: tablet hru aspoň jednou otevřel s internetem.** SharePoint slouží jen jako spojka: přes něj jdou svolání, rozšifrování a záchranné karty z centrály a do něj se ukládají odpovědi. Když SharePoint nebo Wi-Fi vypadne, hraje se dál.
 
 ---
 

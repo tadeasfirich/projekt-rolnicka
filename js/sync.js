@@ -39,22 +39,35 @@ async function refreshCount() {
   emit();
 }
 
-let flushing = false;
+let flushing = 0, zamceno = 0;
+const odeslane = new Set(); // odeslané záznamy, které se nepodařilo smazat z fronty: podruhé se neposílají
 export async function flush(resolveHra) {
-  if (flushing || !auth.enabled || !auth.account) return;
+  if (Date.now() - flushing < 60000 || !auth.enabled || !auth.account) return;
   // Sken fotoaparátem otevře další kartu. Frontu smí odesílat vždy jen jedna, jinak by odpověď přišla dvakrát.
-  if (navigator.locks) return navigator.locks.request(`rolnicka-fronta-${auth.test ? 'test' : 'ostra'}`, { ifAvailable: true }, (lock) => (lock ? flushNow(resolveHra) : undefined));
+  // Uspaná karta by ale zámek držela navždy: po čtyřech marných pokusech si ho viditelná karta vezme.
+  if (navigator.locks) {
+    const opt = zamceno >= 4 && document.visibilityState === 'visible' ? { steal: true } : { ifAvailable: true };
+    try {
+      return await navigator.locks.request(`rolnicka-fronta-${auth.test ? 'test' : 'ostra'}`, opt, (lock) => {
+        if (!lock) { zamceno += 1; return undefined; }
+        zamceno = 0; return flushNow(resolveHra);
+      });
+    } catch { return undefined; }
+  }
   return flushNow(resolveHra);
 }
 
 async function flushNow(resolveHra) {
-  if (flushing) return;
-  flushing = true;
+  const beh = Date.now();
+  if (beh - flushing < 60000) return;
+  flushing = beh;
   try {
-    const items = (await store.queueAll()).sort((a, b) => a.id - b.id);
+    const items = (await store.queueAll());
     if (!items.length) return;
     net.sending = true; emit();
     for (const it of items) {
+      if (flushing !== beh) return; // mezitím převzal nový běh
+      if (odeslane.has(it.id)) { await store.queueDel(it.id).then(() => odeslane.delete(it.id)).catch(() => {}); continue; }
       const fields = { ...it.fields };
       if (String(fields.Hra || '').startsWith('local')) {
         const real = resolveHra && await resolveHra(fields.Hra);
@@ -64,7 +77,8 @@ async function flushNow(resolveHra) {
       }
       try {
         await sp.addAnswer(fields);
-        await store.queueDel(it.id);
+        odeslane.add(it.id);
+        await store.queueDel(it.id).then(() => odeslane.delete(it.id)).catch(() => {});
         markOk();
         net.error = '';
       } catch (e) {
@@ -75,7 +89,7 @@ async function flushNow(resolveHra) {
       }
     }
   } finally {
-    flushing = false; net.sending = false;
+    if (flushing === beh) { flushing = 0; net.sending = false; }
     await refreshCount();
   }
 }

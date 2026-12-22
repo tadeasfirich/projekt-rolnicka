@@ -33,7 +33,7 @@
       // Načte všechny soubory znovu ze sítě (obejde mezipaměť prohlížeče) a obnoví stránku.
       window.__hardReload = function () {
         var files = ['js/app.js','js/centrala.js','js/config.js','js/caesar.js','js/game.js','js/content.js','js/store.js','js/graph.js','js/sync.js','js/ui.js','js/scanner.js','js/vendor/jsqr.js','js/views/ukol.js','js/views/finale.js','js/views/reflexe.js','js/views/mapa.js','js/mapa-spanelsko.js','js/mapa-evropa.js','js/testsp.js','css/styles.css','css/pismo.css','data/cil.json','data/stanoviste.json'];
-        Promise.all(files.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); }))
+        Promise.all(files.map(function (u) { return fetch(u + '?obnovit=1', { cache: 'reload' }).catch(function () {}); }))
           .then(function () { location.reload(); });
       };
       window.addEventListener('error', function (e) {
@@ -48,6 +48,10 @@
       setTimeout(function () { if (!window.__appStarted) fail('Aplikace se nenačetla. Zkontrolujte připojení a obnovte stránku.'); }, 15000);
     })();
   </script>
-  <script type="module" src="js/centrala.js"></script>
+  <script>
+    // Tichá obnova přihlášení otevírá tuhle stránku ve skrytém rámečku. Tam se druhá kopie hry spustit nesmí.
+    if (window.parent === window) { var s = document.createElement('script'); s.type = 'module'; s.src = 'js/centrala.js'; document.body.appendChild(s); }
+    else window.__appStarted = true;
+  </script>
 </body>
 </html>

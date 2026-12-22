@@ -1,11 +1,8 @@
 // Service worker: aplikace se otevře i bez sítě. Stav hry a frontu řeší aplikace (IndexedDB), ne tady.
-// Vlastní soubory (i data/*.json) se berou nejdřív ze sítě, ať změna na poslední chvíli hned platí.
-// Z mezipaměti se vezmou, když síť nejde, server vrátí chybu (404, 503…) nebo neodpoví do TIMEOUT.
-// Při nové verzi zvyš VERSION.
+// Vlastní soubory jdou vždy z paměti tabletu, síť hru nikdy nebrzdí.
+// PO KAŽDÉ ZMĚNĚ SOUBORŮ ZVYŠ VERSION. Texty v data/*.json a js/config.js se obnoví i bez toho, ale až při druhém otevření.
 
-const VERSION = 'rolnicka-v13';
-const TIMEOUT = 2500;       // déle na server nečekáme, tým stojí u plakátu
-const SLOW_PAUSE = 20000;   // po jednom zdržení bere dalších 20 s všechno rovnou z paměti tabletu
+const VERSION = 'rolnicka-v14';
 // GitHub Pages drží soubory 10 minut v mezipaměti (i na své síti). Dotaz ?v=<verze> ji obejde,
 // takže se po nasazení nikdy nesmíchá nový app.js se starým ui.js.
 const fresh = (u) => { const x = new URL(u, self.location.href); if (!/\.(png|jpe?g|svg|woff2)$/.test(x.pathname)) x.searchParams.set('v', VERSION); return x.href; };
@@ -14,7 +11,7 @@ const FILES = [
   'css/fonts/carlito-latin-400.woff2', 'css/fonts/carlito-latin-ext-400.woff2', 'css/fonts/carlito-latin-700.woff2', 'css/fonts/carlito-latin-ext-700.woff2',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/app.js', 'js/centrala.js', 'js/config.js', 'js/caesar.js', 'js/game.js', 'js/content.js', 'js/store.js',
-  'js/graph.js', 'js/sync.js', 'js/ui.js', 'js/scanner.js', 'js/views/ukol.js', 'js/views/finale.js', 'js/views/reflexe.js', 'js/vendor/qrcode.js', 'js/vendor/jsqr.js',
+  'js/graph.js', 'js/sync.js', 'js/ui.js', 'js/scanner.js', 'js/views/ukol.js', 'js/views/finale.js', 'js/views/reflexe.js', 'js/vendor/qrcode.js', 'js/vendor/jsqr.js', 'js/vendor/jsqr-worker.js',
   'js/views/mapa.js', 'js/mapa-spanelsko.js', 'js/mapa-evropa.js', 'js/testsp.js',
   'data/cil.json', 'data/stanoviste.json', 'data/img/medvedi-1.jpg', 'data/img/medvedi-2.jpg',
   'data/img/poleno-tio.jpg', 'data/img/caganer.jpg', 'data/img/kocka.jpg', 'data/img/kocka-reykjavik.jpg', 'data/img/mouka.jpg',
@@ -36,27 +33,34 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 
-let slowUntil = 0;
-
-async function ownFile(req) {
-  const key = new URL(req.url); key.search = ''; key.hash = ''; // ?st=… i ?v=… je pořád tentýž soubor
-  const hit = await caches.match(key.href);
-  if (hit && Date.now() < slowUntil) return hit;
-  const fromNet = fetch(fresh(req.url), { cache: 'no-cache' }).then((res) => {
-    if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(key.href, copy)).catch(() => {}); }
+// Aplikace se vždycky otevře hned z paměti tabletu a na síť nečeká. Celá verze se vymění najednou, až když je stažená.
+async function zeSite(req, key) {
+  const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const res = await fetch(fresh(req.url), { cache: 'no-cache', signal: ctrl.signal });
+    if (res.ok) { const c = await caches.open(VERSION); await c.put(key, res.clone()); }
     return res;
-  });
-  if (!hit) {
-    try { return await fromNet; } catch {
-      return (req.mode === 'navigate' && await caches.match('index.html')) || Response.error();
+  } finally { clearTimeout(timer); }
+}
+
+async function ownFile(req, e) {
+  const u = new URL(req.url); u.search = ''; u.hash = ''; // ?st=… i ?v=… je pořád tentýž soubor
+  const key = u.href;
+  if (!new URL(req.url).searchParams.has('obnovit')) { // ?obnovit = samooprava stránky po chybě
+    const hit = await (await caches.open(VERSION)).match(key);
+    if (hit) {
+      // nastavení a texty úkolů se obnoví na pozadí, projeví se při příštím otevření
+      if (/\/(data\/[^/]+\.json|js\/config\.js)$/.test(u.pathname)) e.waitUntil(zeSite(req, key).catch(() => {}));
+      return hit;
     }
   }
-  let timer;
-  const late = new Promise((r) => { timer = setTimeout(() => r('late'), TIMEOUT); });
-  const res = await Promise.race([fromNet.catch(() => null), late]);
-  clearTimeout(timer);
-  if (res === 'late') { slowUntil = Date.now() + SLOW_PAUSE; return hit; }
-  return res && res.ok ? res : hit;
+  try {
+    const res = await zeSite(req, key);
+    if (res.ok) return res;
+    return (await caches.match(key)) || res;
+  } catch {
+    return (await caches.match(key)) || (req.mode === 'navigate' && await caches.match('index.html')) || Response.error();
+  }
 }
 
 self.addEventListener('fetch', (e) => {
@@ -68,7 +72,7 @@ self.addEventListener('fetch', (e) => {
 
   if (url.origin === location.origin) {
     if (url.searchParams.has('ping')) return; // reflexe: opravdový dotaz na server, žádná paměť
-    e.respondWith(ownFile(req));
+    e.respondWith(ownFile(req, e));
     return;
   }
   // knihovna přihlášení: mezipaměť napřed

@@ -1,5 +1,4 @@
-// Načtení obsahu hry z data/*.json. Vždy nejdřív ze sítě (změna cíle na poslední chvíli platí hned),
-// při výpadku z poslední uložené kopie v zařízení.
+// Načtení obsahu hry z data/*.json. Service worker je vydá hned z paměti tabletu; změna se projeví při druhém otevření.
 
 import * as store from './store.js';
 import { normalizeStations, buildClass, classIds } from './game.js';

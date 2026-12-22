@@ -18,8 +18,16 @@ export const auth = {
   get email() { return (account?.username || '').toLowerCase(); },
   get name() { return account?.name || account?.username || ''; },
   get loadError() { return loadError; },
+  // Přihlášení proběhlo v prohlížeči, ale tahle otevřená aplikace o něm ještě neví: načíst účet znovu.
+  async recheck() {
+    if (TEST || account || !auth.enabled) return account;
+    pca = null;
+    return casLimit(initAuth(), 10000).catch(() => null);
+  },
   needsLogin: false, // tichá obnova přihlášení nevyšla – učitel musí tablet přihlásit znovu
 };
+
+const casLimit = (p, ms) => Promise.race([p, new Promise((_, no) => { setTimeout(() => no(Object.assign(new Error('Bez připojení'), { offline: true })), ms); })]);
 
 // Adresa přesměrování: složka aplikace (tablet) nebo centrala.html. Obě musí být v Entra ID.
 function redirectUri() {
@@ -77,12 +85,13 @@ export async function logout() {
 export async function token(scopes = CONFIG.scopes) {
   if (TEST) return 'test';
   if (!account) { const e = new Error('Nepřihlášeno'); e.code = 'login'; throw e; }
-  const p = await loadMsal();
+  const p = await casLimit(loadMsal(), 10000);
   try {
-    const r = await p.acquireTokenSilent({ scopes, account });
+    const r = await casLimit(p.acquireTokenSilent({ scopes, account }), 12000); // Microsoft se občas neozve vůbec
     auth.needsLogin = false;
     return r.accessToken;
   } catch (e) {
+    if (e.offline) throw e;
     if (e instanceof msal.InteractionRequiredAuthError) {
       auth.needsLogin = true;
       const err = new Error('Přihlášení vypršelo'); err.code = 'login'; throw err;
@@ -106,7 +115,7 @@ async function graph(path, { method = 'GET', body, headers = {}, timeout = 8000,
   const tk = await token(scopes);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeout);
-  let res;
+  let res, text = '';
   try {
     res = await fetch(path.startsWith('http') ? path : GRAPH + path, {
       method,
@@ -119,17 +128,17 @@ async function graph(path, { method = 'GET', body, headers = {}, timeout = 8000,
       },
       body: body ? JSON.stringify(body) : undefined,
     });
+    text = await res.text(); // pod stejným limitem: na slabé Wi-Fi se umí zaseknout i půlka odpovědi
   } catch {
     const e = new Error('Bez připojení'); e.offline = true; throw e;
   } finally { clearTimeout(timer); }
   if (!res.ok) {
     let msg = String(res.status);
-    try { msg = (await res.json()).error?.message || msg; } catch { /* nic */ }
+    try { msg = JSON.parse(text).error?.message || msg; } catch { /* nic */ }
     if (res.status === 404) forgetIds(); // seznam mohl někdo smazat a založit znovu: příště se najde podle názvu
     const e = new Error(friendly(res.status, msg)); e.status = res.status; throw e;
   }
-  if (res.status === 204) return null;
-  return res.json();
+  return text ? JSON.parse(text) : null;
 }
 
 function friendly(status, msg) {

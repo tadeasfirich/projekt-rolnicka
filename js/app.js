@@ -36,10 +36,14 @@ function blank() {
 async function save() { await store.set('tablet', S); }
 // Vrací true, když se stav oproti obrazovce opravdu změnil (jiná karta téže aplikace).
 async function reload() {
-  const before = JSON.stringify(S);
-  S = { ...blank(), ...((await store.get('tablet')) || {}) };
-  return JSON.stringify(S) !== before;
+  const before = podpis();
+  const ulozeno = await store.get('tablet');
+  if (!ulozeno && S?.tym) return false; // úložiště neodpovědělo: rozehranou hru nikdy nezahodit
+  S = { ...blank(), ...(ulozeno || {}) };
+  return podpis() !== before;
 }
+// Co je vidět na obrazovce. Změna spojení nebo rozepsané odpovědi v jiné kartě překreslení nestojí.
+function podpis() { return S ? JSON.stringify([S.tym, S.trida, S.stage, S.current, S.order, S.pendingNewGame]) : ''; }
 
 const cls = () => (S.trida ? C.classes[S.trida] : null);
 const myRoute = () => route(S.tym, C.ids);
@@ -92,10 +96,18 @@ async function main() {
   // Překreslit jen při skutečné změně: návrat z videa nebo z Google Lens nesmí smazat rozepsanou odpověď ani odskočit nahoru.
   const refresh = async () => { if (await reload()) render({ keepScroll: true }); renderOverlay(); };
   store.onExternalChange((key) => { if (key === 'tablet') refresh(); });
-  document.addEventListener('visibilitychange', async () => {
-    if (document.visibilityState !== 'visible') return;
-    await refresh(); keepAwake(); pollNow();
-  });
+  // Probuzení: aplikace ve vlastním okně po návratu nehlásí vždy stejnou událost, proto se hlídají všechny.
+  let naposled = 0;
+  const wake = async () => {
+    if (document.visibilityState !== 'visible' || Date.now() - naposled < 800) return;
+    naposled = Date.now();
+    await refresh(); keepAwake();
+    if (auth.enabled && !auth.account) { await auth.recheck?.(); renderPillArea(); if (!S.tym || S.stage === 'setup') render(); }
+    pollNow();
+  };
+  document.addEventListener('visibilitychange', wake);
+  document.addEventListener('resume', wake);
+  for (const ev of ['focus', 'pageshow', 'online']) window.addEventListener(ev, wake);
   keepAwake();
   navigator.storage?.persist?.().catch(() => {}); // ať prohlížeč postup týmu nesmaže při nedostatku místa
 }
@@ -573,13 +585,15 @@ function rescueDialog(remaining) {
 }
 
 // ---------- spojení s centrálou (SharePoint) ----------
-let pollTimer = null, pollN = 0, polling = false;
+setInterval(() => { if (polling && Date.now() - polling > 25000) poll(); }, 5000); // hlídač: zaseknuté spojení se samo obnoví
+let pollTimer = null, pollN = 0, polling = 0;
 function pollNow() { clearTimeout(pollTimer); poll(); }
 
 async function poll() {
   clearTimeout(pollTimer);
-  if (polling) return;
-  polling = true;
+  const beh = Date.now();
+  if (beh - polling < 25000) return; // starší dotaz ještě běží; po 25 s se považuje za mrtvý
+  polling = beh;
   let wait = CONFIG.pollSeconds * 1000;
   try {
     // Karta na pozadí (puštěné video, starší karta po skenu fotoaparátem) nic nestahuje ani nepotvrzuje svolání.
@@ -599,12 +613,15 @@ async function poll() {
     markFail(e);
     if (e.code === 'login') wait = 15000;
   } finally {
-    polling = false; pollN++;
-    pollTimer = setTimeout(poll, wait);
+    if (polling === beh) { polling = 0; pollN++; clearTimeout(pollTimer); pollTimer = setTimeout(poll, wait); }
   }
 }
 
+// Než se zapíše cokoli ze serveru, vzít nejnovější stav: tým mohl mezitím postoupit v jiné kartě.
+async function dorovnat() { if (await reload()) render({ keepScroll: true }); }
+
 async function applyActive(active) {
+  await dorovnat();
   if (!active) { if (S.pendingNewGame) { S.pendingNewGame = null; await save(); renderBanner(); } return; }
   if (!S.tym) return;
   if (active.hra === S.gameId) { await applyRow(active); if (S.pendingNewGame) { S.pendingNewGame = null; await save(); renderBanner(); } return; }
@@ -624,6 +641,7 @@ async function applyActive(active) {
 }
 
 async function applyRow(row) {
+  await dorovnat();
   if (row.hra !== S.gameId) return;
   const before = JSON.stringify(S.remote || {});
   S.remote = { itemId: row.itemId, hra: row.hra, faze: row.faze, rozsifrovano: row.rozsifrovano, svolaniId: row.svolaniId };

@@ -9,9 +9,21 @@ const LS = isTest() ? 'rolnicka-test:' : 'rolnicka:';
 let dbp = null;
 const memory = new Map(); // nouzová záloha, kdyby IndexedDB nešla (anonymní okno apod.)
 
+// Databáze může v tabletu zamrznout (drží ji uspaná karta) nebo se po návratu z pozadí sama zavřít.
+// Proto má každá operace časový limit a po selhání se spojení otevře znovu.
+const LIMIT = 2500;
+const withLimit = (p, ms = LIMIT) => new Promise((resolve, reject) => {
+  const t = setTimeout(() => reject(new Error('idb-timeout')), ms);
+  p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+});
+function dropDb() {
+  const old = dbp; dbp = null;
+  old?.then((db) => { try { db?.close(); } catch { /* nic */ } });
+}
+
 function open() {
   if (dbp) return dbp;
-  dbp = new Promise((resolve) => {
+  const mine = new Promise((resolve) => {
     let req;
     try { req = indexedDB.open(DB_NAME, DB_VER); } catch { resolve(null); return; }
     req.onupgradeneeded = () => {
@@ -20,21 +32,40 @@ function open() {
       if (!db.objectStoreNames.contains('queue')) db.createObjectStore('queue', { keyPath: 'id', autoIncrement: true });
       if (!db.objectStoreNames.contains('media')) db.createObjectStore('media');
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onclose = () => { if (dbp === mine) dbp = null; };
+      db.onversionchange = () => { db.close(); if (dbp === mine) dbp = null; };
+      resolve(db);
+    };
     req.onerror = () => resolve(null);
     req.onblocked = () => resolve(null);
   });
-  return dbp;
+  dbp = mine;
+  return mine;
+}
+
+// run(db) → Promise; jeden pokus navíc s čerstvým spojením
+async function withDb(run) {
+  for (let i = 0; ; i++) {
+    try {
+      return await withLimit(open().then((db) => { if (!db) throw new Error('no-idb'); return run(db); }));
+    } catch (e) {
+      dropDb();
+      if (i >= 1) throw e;
+    }
+  }
 }
 
 function tx(store, mode, fn) {
-  return open().then((db) => new Promise((resolve, reject) => {
-    if (!db) { reject(new Error('no-idb')); return; }
+  return withDb((db) => new Promise((resolve, reject) => {
     const t = db.transaction(store, mode);
+    // zápis, který nestihl limit, se zruší, aby se po druhém pokusu neuložil dvakrát
+    const stop = mode === 'readwrite' ? setTimeout(() => { try { t.abort(); } catch { /* už hotovo */ } }, LIMIT - 300) : 0;
     const r = fn(t.objectStore(store));
-    t.oncomplete = () => resolve(r ? r.result : undefined);
-    t.onerror = () => reject(t.error);
-    t.onabort = () => reject(t.error);
+    t.oncomplete = () => { clearTimeout(stop); resolve(r ? r.result : undefined); };
+    t.onerror = () => { clearTimeout(stop); reject(t.error); };
+    t.onabort = () => { clearTimeout(stop); reject(t.error || new Error('abort')); };
   }));
 }
 
@@ -42,31 +73,34 @@ function reqP(r) {
   return new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
 }
 
+// Stav hry je hlavně v localStorage: zapíše se okamžitě a nikdy nečeká na jinou kartu.
+// Databáze dostává kopii na pozadí; čte se z ní jen stav uložený starší verzí aplikace.
+const S1 = `${LS}s:`;
+
 export async function get(key) {
+  try { const v = localStorage.getItem(S1 + key); if (v) return JSON.parse(v); } catch { /* nic */ }
   try {
-    const db = await open();
-    if (!db) throw new Error('no-idb');
-    return await reqP(db.transaction('kv').objectStore('kv').get(key)) ?? null;
-  } catch {
-    try { const v = localStorage.getItem(LS + key); if (v) return JSON.parse(v); } catch { /* nic */ }
-    return memory.has(key) ? structuredClone(memory.get(key)) : null;
-  }
+    const v = await withDb((db) => reqP(db.transaction('kv').objectStore('kv').get(key)));
+    if (v !== undefined && v !== null) return v;
+  } catch { /* zkusí se zálohy níž */ }
+  try { const v = localStorage.getItem(LS + key); if (v) return JSON.parse(v); } catch { /* nic */ }
+  return memory.has(key) ? structuredClone(memory.get(key)) : null;
 }
 
 export async function set(key, value) {
-  const plain = JSON.parse(JSON.stringify(value));
-  try {
-    await tx('kv', 'readwrite', (s) => s.put(plain, key));
-  } catch {
-    memory.set(key, plain);
-    try { localStorage.setItem(LS + key, JSON.stringify(plain)); } catch { /* nic */ }
-  }
+  const text = JSON.stringify(value);
+  const plain = JSON.parse(text);
+  let hned = false;
+  try { localStorage.setItem(S1 + key, text); hned = true; } catch { /* plné nebo zakázané úložiště */ }
+  const kopie = tx('kv', 'readwrite', (s) => s.put(plain, key)).catch(() => { if (!hned) memory.set(key, plain); });
+  if (!hned) await kopie;
   try { bc?.postMessage({ key }); } catch { /* nic */ }
 }
 
 export async function del(key) {
-  try { await tx('kv', 'readwrite', (s) => s.delete(key)); } catch { memory.delete(key); }
-  try { localStorage.removeItem(LS + key); } catch { /* nic */ }
+  try { localStorage.removeItem(S1 + key); localStorage.removeItem(LS + key); } catch { /* nic */ }
+  memory.delete(key);
+  try { await tx('kv', 'readwrite', (s) => s.delete(key)); } catch { /* nic */ }
 }
 
 // ---------- fotky a videa z mini-akcí (jen v tabletu, do SharePointu se neposílají) ----------
@@ -79,11 +113,11 @@ export async function mediaPut(key, blob) {
 // → [{ key, blob }] s klíčem začínajícím prefixem
 export async function mediaList(prefix) {
   try {
-    const db = await open();
-    if (!db) throw new Error('no-idb');
     const range = IDBKeyRange.bound(prefix, prefix + '\uffff');
-    const st = db.transaction('media').objectStore('media');
-    const [keys, vals] = await Promise.all([reqP(st.getAllKeys(range)), reqP(st.getAll(range))]);
+    const [keys, vals] = await withDb((db) => {
+      const st = db.transaction('media').objectStore('media');
+      return Promise.all([reqP(st.getAllKeys(range)), reqP(st.getAll(range))]);
+    });
     return keys.map((k, i) => ({ key: k, blob: vals[i] }));
   } catch {
     return [...memMedia.entries()].filter(([k]) => k.startsWith(prefix)).map(([key, blob]) => ({ key, blob }));
@@ -111,31 +145,31 @@ let memId = 1;
 
 export async function queueAdd(item) {
   const it = { ...item, createdAt: Date.now(), tries: 0 };
-  try { await tx('queue', 'readwrite', (s) => s.add(it)); } catch { memQueue.push({ ...it, id: memId++ }); }
+  try { await tx('queue', 'readwrite', (s) => s.add(it)); } catch { memQueue.push({ ...it, id: `m${memId++}` }); }
   notifyQueue();
 }
 
 export async function queueAll() {
-  try {
-    const db = await open();
-    if (!db) throw new Error('no-idb');
-    return await reqP(db.transaction('queue').objectStore('queue').getAll());
-  } catch { return memQueue.slice(); }
+  let disk = [];
+  try { disk = await withDb((db) => reqP(db.transaction('queue').objectStore('queue').getAll())); } catch { /* jen paměť */ }
+  return [...disk, ...memQueue].sort((a, b) => a.createdAt - b.createdAt);
 }
 
+const jenPamet = (id) => String(id).startsWith('m');
 export async function queuePut(item) {
-  try { await tx('queue', 'readwrite', (s) => s.put(item)); } catch { /* paměťová fronta se mění na místě */ }
+  if (jenPamet(item.id)) return; // paměťová fronta se mění na místě
+  try { await tx('queue', 'readwrite', (s) => s.put(item)); } catch { /* nevadí, jde jen o počet pokusů */ }
 }
 
 export async function queueDel(id) {
-  try { await tx('queue', 'readwrite', (s) => s.delete(id)); } catch {
-    const i = memQueue.findIndex((x) => x.id === id); if (i >= 0) memQueue.splice(i, 1);
-  }
+  if (jenPamet(id)) { const i = memQueue.findIndex((x) => x.id === id); if (i >= 0) memQueue.splice(i, 1); }
+  else await tx('queue', 'readwrite', (s) => s.delete(id));
   notifyQueue();
 }
 
 export async function queueClear() {
-  try { await tx('queue', 'readwrite', (s) => s.clear()); } catch { memQueue.length = 0; }
+  memQueue.length = 0;
+  try { await tx('queue', 'readwrite', (s) => s.clear()); } catch { /* nic */ }
   notifyQueue();
 }
 
